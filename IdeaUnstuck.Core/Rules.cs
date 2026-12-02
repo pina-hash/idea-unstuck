@@ -37,7 +37,10 @@ namespace IdeaUnstuck.Core
             if (sk != null && sk.ClosedContours > 1) Add("multiple-outlines", "Your sketch has " + sk.ClosedContours + " closed outlines.", "An outline inside another can make a hole. Side-by-side outlines can make separate shapes.", "Delete any extra outline you did not intend.");
             if (!s.InSketch && s.LastSketch != null && s.BodyCount == 0 && !s.Rollback) Add("left-sketch", "You left your sketch.", "Open it to keep drawing or change a size.", "Press Get back into my sketch.", "edit");
             if (s.BodyCount > 1) Add("multiple-bodies", "This part has " + s.BodyCount + " separate 3D shapes.", "They are called solid bodies. This lesson needs one.", "Right-click the last Extrude in the left tree. Click Edit Feature.", null, true);
-            if (s.BodyCount == 0 && s.LastSketch != null && !s.InSketch && !s.Rollback) Add("no-body", "No 3D shape yet.", "You have a sketch but no solid shape.", "Click Features > Extruded Boss/Base.");
+            // Extrude cannot use an open or conflicting outline, so "Click Extruded Boss/Base" would
+            // contradict the open-contour or over-defined card shown beside it.
+            bool sketchBlocksExtrude = sk != null && (sk.OpenContours > 0 || (sk.ConstraintCode >= 4 && sk.ConstraintCode <= 6));
+            if (s.BodyCount == 0 && s.LastSketch != null && !s.InSketch && !s.Rollback && !sketchBlocksExtrude) Add("no-body", "No 3D shape yet.", "You have a sketch but no solid shape.", "Click Features > Extruded Boss/Base.");
             if (!s.Saved) Add("unsaved", "This part has never been saved.", "Give your work a name so you can find it.", "Press Ctrl+S. Put your last name in the file name.");
             return result;
         }

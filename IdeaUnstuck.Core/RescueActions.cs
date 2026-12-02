@@ -92,9 +92,10 @@ namespace IdeaUnstuck.Core
         public static string AiPrompt(StateSnapshot snapshot, IEnumerable<Diagnosis> diagnoses)
         {
             int revision;
-            string version = int.TryParse(snapshot.Version.Split('.')[0], out revision) ? (1992 + revision).ToString() : snapshot.Version;
+            var raw = snapshot.Version ?? "";
+            string version = int.TryParse(raw.Split('.')[0], out revision) ? (1992 + revision).ToString() : raw.Length > 0 ? raw : "unknown";
             return "I am a beginner in SOLIDWORKS " + version + ". Here is my exact situation: " + snapshot.PlainWords() + "\r\n" +
-                string.Join("\r\n", diagnoses.Select(d => d.ToString())) +
+                string.Join("\r\n", (diagnoses ?? Enumerable.Empty<Diagnosis>()).Where(d => d != null).Select(d => d.ToString())) +
                 "\r\nTell me what is CAUSING this and the next click, one step at a time. I will paste a screenshot of my whole window next.";
         }
     }

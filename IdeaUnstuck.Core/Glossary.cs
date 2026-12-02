@@ -27,7 +27,8 @@ namespace IdeaUnstuck.Core
         public int Count => terms.Count;
         public Glossary(IDictionary<string, string> words)
         {
-            terms = words.OrderByDescending(p => p.Key.Length).Select(p => {
+            // A blank word or meaning in the list is skipped; it used to throw on the first hover.
+            terms = (words ?? new Dictionary<string, string>()).Where(p => !string.IsNullOrEmpty(p.Key) && !string.IsNullOrWhiteSpace(p.Value)).OrderByDescending(p => p.Key.Length).Select(p => {
                 var meaning = Overrides.TryGetValue(p.Key, out var o) ? o : p.Value;
                 bool lower = p.Key == p.Key.ToLowerInvariant() && char.IsLetter(p.Key[0]);
                 var pattern = @"(?<![\w.+])" + Regex.Escape(p.Key) + (char.IsLetterOrDigit(p.Key[p.Key.Length - 1]) ? @"(?!\w)" : "");
