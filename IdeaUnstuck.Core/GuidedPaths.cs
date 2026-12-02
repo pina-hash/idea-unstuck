@@ -71,7 +71,11 @@ namespace IdeaUnstuck.Core
             bool Done(string id) => Paths.SelectMany(p => p.Steps).First(x => x.Id == id).Done;
             var sketch = s.Sketch ?? s.LastSketch;
             Mark("e1", true); Mark("e2", s.UnitSystem==3 && s.LengthUnit==3);
-            Mark("e3", s.InSketch && sketch?.SupportKind=="plane" && sketch.Support==(s.FrontPlaneName.Length>0?s.FrontPlaneName:"Front Plane"));
+            // The first reference plane is Front Plane, whatever it is called (a renamed plane,
+            // or a non-English SOLIDWORKS). Both first-part paths use this one name.
+            var front = s.FrontPlaneName.Length > 0 ? s.FrontPlaneName : "Front Plane";
+            bool onFront = s.InSketch && sketch?.SupportKind == "plane" && sketch.Support == front;
+            Mark("e3", onFront);
             Mark("e4", Done("e3") && sketch?.EntityCount==1 && sketch.FullCircleCount==1 && sketch.CircleAtOrigin);
             Mark("e5", Done("e4") && sketch?.InchCircleAtOrigin == true && sketch.DiameterDimensionCount>0);
             Mark("e6", Done("e5") && !s.InSketch);
@@ -79,7 +83,7 @@ namespace IdeaUnstuck.Core
             Mark("e8", Done("e7") && s.Saved);
             bool outline = sketch != null && sketch.ClosedContours == 1 && sketch.OpenContours == 0;
             Mark("a1", true); Mark("a2", s.UnitSystem == 3 && s.LengthUnit == 3);
-            Mark("a3", s.InSketch && sketch?.Support == "Front Plane");
+            Mark("a3", onFront);
             Mark("a4", Done("a3") && outline); Mark("a5", Done("a4") && sketch?.DimensionCount > 0);
             Mark("a6", Done("a5") && !s.InSketch);
             Mark("a7", Done("a6") && s.Features.Any(f => f.MidPlane && !f.Suppressed && !f.RolledBack && f.ErrorCode == 0));

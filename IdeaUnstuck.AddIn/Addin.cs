@@ -55,7 +55,7 @@ namespace IdeaUnstuck.AddIn
         {
             try
             {
-                disposed = false;
+                disposed = false; busy = false; refreshQueued = false;
                 log.Write("connect_requested", new { Cookie });
                 api = new ApiGuard(log); app = (ISldWorks)ThisSW;
                 if (!api.Get("ISldWorks.SetAddinCallbackInfo2", () => app.SetAddinCallbackInfo2(0, this, Cookie))) { log.Write("connect_failed", new { reason = "Callback registration returned false." }); DisconnectFromSW(); return false; }

@@ -276,6 +276,7 @@ namespace IdeaUnstuck.SelfTest
         }
         static void UnitCases()
         {
+            AuditCases();
             Case("stuck v2: two-minute boundary and four undos", () => {
                 var now=DateTime.UtcNow; var s=new StateSnapshot{DocumentType=1,DocumentKey="v2",LengthUnit=0}; var t=new DiagnosisTracker(Log);
                 t.Update(s,new Rules().Evaluate(s),now); var list=new Rules().Evaluate(s); t.Update(s,list,now.AddSeconds(119)); Require(!list.Any(d=>d.Id=="stuck"),"Too early.");

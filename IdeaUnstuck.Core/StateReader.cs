@@ -155,8 +155,11 @@ namespace IdeaUnstuck.Core
             }
             var contours = Read("ISketch.GetSketchContours", () => sketch.GetSketchContours() as object[]) ?? new object[0];
             sk.ContourCount = contours.Length;
-            foreach (ISketchContour contour in contours)
+            // A cast in the foreach would throw outside the guard and lose the whole read.
+            foreach (var item in contours)
             {
+                var contour = item as ISketchContour;
+                if (contour == null) { s.ReadIssues.Add("ISketchContour.Cast"); continue; }
                 if (Read("ISketchContour.IsClosed", () => contour.IsClosed())) sk.ClosedContours++; else sk.OpenContours++;
             }
             sk.RegionCount = Read("ISketch.GetSketchRegionCount", () => sketch.GetSketchRegionCount(), -1);

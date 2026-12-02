@@ -72,6 +72,7 @@ namespace IdeaUnstuck.AddIn
         string openPath = "First 10 minutes";
         bool teacherMode;
         System.Speech.Synthesis.SpeechSynthesizer speech;
+        Tile speakingButton;
 
         public UnstuckPane() : this(new Telemetry(), id => { }) { }
         internal void Initialize(Telemetry logger, Action<string> handler) { log = logger; action = handler; }
@@ -448,7 +449,10 @@ namespace IdeaUnstuck.AddIn
         void ReadAloud(HelpEntry e, Tile button)
         {
             if (speech != null && speech.State == System.Speech.Synthesis.SynthesizerState.Speaking) { StopSpeech(); button.Text = "Read it to me"; return; }
-            if (speech == null) { speech = new System.Speech.Synthesis.SpeechSynthesizer(); speech.Rate = -1; speech.SpeakCompleted += (s, a) => Guard("speech_done", () => { if (!button.IsDisposed) button.Text = "Read it to me"; }); }
+            // The completed handler resets whichever button started the reading. It used to
+            // keep the first answer's button, so a later answer stayed on "Stop reading".
+            if (speech == null) { speech = new System.Speech.Synthesis.SpeechSynthesizer(); speech.Rate = -1; speech.SpeakCompleted += (s, a) => Guard("speech_done", () => { var b = speakingButton; if (b != null && !b.IsDisposed) b.Text = "Read it to me"; }); }
+            speakingButton = button;
             var text = e.Title + ". " + e.Fix + " " + string.Join(" ", e.Steps.Select((st, i) => "Step " + (i + 1) + ". " + st.T)) + (e.Steps.Count == 0 ? " " + e.Why : "");
             log.Write("button_pressed", new { action = "read_aloud", id = e.Id });
             button.Text = "Stop reading";

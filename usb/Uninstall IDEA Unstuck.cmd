@@ -9,8 +9,11 @@ fltmc >nul 2>&1
 if errorlevel 1 (
   if defined QUIET (echo FAIL: run this as administrator. & exit /b 1)
   echo Asking Windows for administrator rights. Choose Yes.
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Start-Process -FilePath '%~f0' -ArgumentList 'elevated' -Verb RunAs -ErrorAction Stop } catch { exit 5 }"
-  if errorlevel 5 (
+  rem The path goes through a variable: a folder name with an apostrophe used to break
+  rem the command, and the window then closed as if it had worked.
+  set "SELF=%~f0"
+  "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command "try { Start-Process -FilePath $env:SELF -ArgumentList 'elevated' -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 5 }"
+  if errorlevel 1 (
     echo.
     echo   FAIL   Administrator rights were not given, so nothing was changed.
     echo.
