@@ -114,7 +114,10 @@ namespace IdeaUnstuck.Core
                 sk.ErrorCode = Read("IFeature.GetErrorCode2", () => feature.GetErrorCode2(out warning), -1);
                 var dim = Read("IFeature.GetFirstDisplayDimension", () => feature.GetFirstDisplayDimension() as IDisplayDimension);
                 var values = new List<string>();
-                while (dim != null && values.Count < 200)
+                // Count steps, not values: a dimension whose value cannot be read adds
+                // nothing to values, so values alone would not bound the walk.
+                int steps = 0;
+                while (dim != null && values.Count < 200 && steps++ < 1000)
                 {
                     var current = dim;
                     int dimensionType = Read("IDisplayDimension.Type2", () => current.Type2, -1);

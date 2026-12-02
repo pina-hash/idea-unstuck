@@ -104,7 +104,7 @@ namespace IdeaUnstuck.AddIn
             Controls.Add(tabBar);
             header = new Panel { Dock = DockStyle.Top, Name = "Header" };
             logo = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, AccessibleName = "IDEA Unstuck icon", TabStop = false };
-            Guard("icon_load", () => { using (var st = typeof(UnstuckPane).Assembly.GetManifestResourceStream("IdeaUnstuck.AddIn.icon-64.png")) if (st != null) logo.Image = Image.FromStream(st); });
+            Guard("icon_load", () => { using (var st = typeof(UnstuckPane).Assembly.GetManifestResourceStream("IdeaUnstuck.AddIn.icon-64.png")) if (st != null) using (var src = Image.FromStream(st)) logo.Image = new Bitmap(src); });
             title = new Label { Text = "IDEA Unstuck", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false, AccessibleName = "IDEA Unstuck" };
             title.Click += (s, e) => Guard("teacher_reveal", () => { if ((ModifierKeys & Keys.Control) != 0) { teacherMode = !teacherMode; export.Visible = teacherMode; Reflow(); } });
             header.Controls.Add(logo); header.Controls.Add(title);
@@ -455,8 +455,8 @@ namespace IdeaUnstuck.AddIn
             speakingButton = button;
             var text = e.Title + ". " + e.Fix + " " + string.Join(" ", e.Steps.Select((st, i) => "Step " + (i + 1) + ". " + st.T)) + (e.Steps.Count == 0 ? " " + e.Why : "");
             log.Write("button_pressed", new { action = "read_aloud", id = e.Id });
-            button.Text = "Stop reading";
             speech.SpeakAsync(text);
+            button.Text = "Stop reading";
         }
         void StopSpeech() { try { speech?.SpeakAsyncCancelAll(); } catch (Exception ex) { log?.Exception("speech_stop", ex); } }
 
@@ -686,7 +686,7 @@ namespace IdeaUnstuck.AddIn
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { try { speech?.Dispose(); } catch { } tips.Dispose(); }
+            if (disposing) { try { speech?.Dispose(); } catch { } tips.Dispose(); var img = logo?.Image; if (logo != null) logo.Image = null; img?.Dispose(); }
             base.Dispose(disposing);
         }
 

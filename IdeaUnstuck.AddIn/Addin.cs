@@ -119,7 +119,7 @@ namespace IdeaUnstuck.AddIn
                 if (disposed) return true;
                 disposed = true;
                 connected = false;
-                if (timer != null) { timer.Stop(); timer.Tick -= Tick; timer.Dispose(); }
+                if (timer != null) { timer.Stop(); timer.Tick -= Tick; timer.Dispose(); timer = null; }
                 DetachPart();
                 if (appEvents != null)
                 {
@@ -131,7 +131,7 @@ namespace IdeaUnstuck.AddIn
                 }
                 diagnoses?.Reset(DateTime.UtcNow);
                 if (taskpane != null) api.Get("ITaskpaneView.DeleteView", () => taskpane.DeleteView());
-                pane?.Dispose();
+                pane?.Dispose(); pane = null;
                 log.Write("session_end", new { user = Environment.UserName, solidworks = api?.Get("ISldWorks.RevisionNumber", () => app.RevisionNumber(), "unknown"), addin = typeof(Addin).Assembly.GetName().Version.ToString() });
                 taskpane = null; appEvents = null; app = null;
                 return true;
@@ -163,7 +163,7 @@ namespace IdeaUnstuck.AddIn
         }
         void RefreshBinding()
         {
-            if (disposed) return;
+            if (disposed || timer == null) return;
             timer.Stop();
             var doc = api.Get("ISldWorks.ActiveDoc", () => app.ActiveDoc as IModelDoc2);
             if (!ReferenceEquals(doc, boundPart))
@@ -228,7 +228,9 @@ namespace IdeaUnstuck.AddIn
                     var state = reader.Read(app);
                     var text = RescueActions.AiPrompt(state, new Rules().Evaluate(state));
                     if (topic != null) text += "\r\nI already read the class help \"" + topic.Title + "\" and it did not fix it.";
-                    Clipboard.SetText(text);
+                    // Another program (a chat app, a screenshot tool) can hold the clipboard
+                    // for a moment; SetText then throws at once. Retry for about a second.
+                    Clipboard.SetDataObject(text, true, 10, 100);
                     pane.ShowMessage("Copied. If you want AI help, paste it into your chat. Then press Windows+Shift+S, drag over the whole SOLIDWORKS window, and paste the picture too.");
                 }
                 else if (action == "export")
