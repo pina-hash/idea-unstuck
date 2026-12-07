@@ -79,7 +79,7 @@ namespace IdeaUnstuck.Core
                     if (!File.Exists(file)) { LastWriteError = "No log for today yet."; return null; }
                     var folder = targetFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                     if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) folder = Folder;
-                    target = System.IO.Path.Combine(folder, "IDEA-Unstuck-" + clock().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".zip");
+                    target = System.IO.Path.Combine(folder, "IDEA-Bridge-" + clock().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".zip");
                     using (var zip = ZipFile.Open(target, ZipArchiveMode.Create)) zip.CreateEntryFromFile(file, System.IO.Path.GetFileName(file));
                     return target;
                 }

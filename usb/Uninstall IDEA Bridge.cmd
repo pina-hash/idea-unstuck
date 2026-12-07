@@ -1,5 +1,5 @@
 @echo off
-rem IDEA Unstuck 0.3.1: installs for every Windows user on this PC
+rem IDEA Bridge 0.4.0 (was IDEA Unstuck): removes it from this PC
 rem Double-click to run. Works offline. Keep this file next to the "files" folder.
 setlocal
 set "HERE=%~dp0"
@@ -22,7 +22,7 @@ if errorlevel 1 (
   )
   exit /b 0
 )
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%HERE%files\Setup.ps1" -Mode Install -Source "%HERE%files" -LogDir "%HERE%logs"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%HERE%files\Setup.ps1" -Mode Uninstall -Source "%HERE%files" -LogDir "%HERE%logs"
 set "RESULT=%errorlevel%"
 if not defined QUIET pause
 exit /b %RESULT%

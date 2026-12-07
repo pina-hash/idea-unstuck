@@ -20,9 +20,9 @@
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <Company>IDEA, Don Bosco Tech</Company>
-    <Product>IDEA Unstuck</Product>
+    <Product>IDEA Bridge</Product>
     <SolidWorksInteropPath Condition="'$(SolidWorksInteropPath)' == ''">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS\api\redist</SolidWorksInteropPath>
     <SolidWorksInteropFromPackage Condition="!Exists('$(SolidWorksInteropPath)\SolidWorks.Interop.sldworks.dll')">true</SolidWorksInteropFromPackage>
     <SolidWorksInteropPackageVersion>32.1.0</SolidWorksInteropPackageVersion>

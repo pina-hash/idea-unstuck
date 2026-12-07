@@ -1,5 +1,5 @@
 @echo off
-rem Installed copy used by Settings > Apps > IDEA Unstuck > Uninstall.
+rem Installed copy used by Settings > Apps > IDEA Bridge > Uninstall.
 rem It runs setup from a temporary copy, because the uninstall deletes this folder.
 rem The copy goes in a new folder under Windows\Temp, not the user's TEMP, so no
 rem program running as that user can swap the script before it runs as administrator.

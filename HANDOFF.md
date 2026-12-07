@@ -1,10 +1,19 @@
-# IDEA Unstuck handoff
+# IDEA Bridge handoff (was IDEA Unstuck)
+
+## 0.4.0: renamed IDEA Bridge (2026-12-07, on main, not published)
+
+Mr. Pina's decision 2026-12-07: IDEA Unstuck is now **IDEA Bridge** (beginner SOLIDWORKS help, Armory check in and out, and later the IdeaCAD bridge). Every name a person sees changed; the GUIDs, assembly names, install folder and settings paths did not, so 0.4.0 upgrades an installed Unstuck in place. Research and the kept/renamed table: [docs/research/rename-to-bridge-2026-12.md](docs/research/rename-to-bridge-2026-12.md). Notes: [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md).
+
+- Version 0.4.0 in `Directory.Build.props`, `scripts/Setup.ps1`, `tools/package-usb.ps1`, the flash-drive files and the workflow's checks. The release asset is `IDEA-Bridge-USB-v0.4.0.zip`.
+- To publish: Actions > build > Run workflow on `main` with release_tag `v0.4.0` (or push the tag `v0.4.0`).
+- Not checked: inside SOLIDWORKS, a real lab PC upgrade (TEST_PLAN.md "Rename to IDEA Bridge").
+
 
 ## IDEA Armory card (2026-12-07, branch claude/project-thread-xqsiha, not released)
 
 Mr. Pina asked (2026-10) for Armory check in and check out inside SOLIDWORKS without a new install. Unstuck's pane now has an **IDEA Armory** card for any document inside the Armory folder, with one button chosen by the file's state (Check out, Make it editable, Check in, or "Save first") and a Show in Armory link. It talks to the running Armory exactly as File Explorer's right-click items do. What it does and why: [README.md](README.md#idea-armory-card), [docs/research/armory-card-2026-12.md](docs/research/armory-card-2026-12.md). Lab steps: [TEST_PLAN.md](TEST_PLAN.md#idea-armory-card-2026-12).
 
-- Not merged, no version bump, no release. Version stays 0.3.1.
+- Merged to main; first released in 0.4.0 (above).
 - Nothing here has run with a real Armory or inside SOLIDWORKS. The logic is tested on Linux (`tools/ArmoryCheck`, 22 cases); the pane case and pictures passed on Windows CI (run 47755017310: SelfTest `--unit` 53 of 53, PaneHarness 97 pictures, 0 failures). Look at the `armory-*` pictures in that run's `pane-shots` artifact.
 - Calls you may want to undo: the button is the blue Primary style, like Right now's; assemblies and drawings inside the Armory folder are now polled every 1.5 s (path, save flag and read-only state only); Check out always sends Armory's "Check out and open" so SOLIDWORKS becomes editable without closing the file.
 

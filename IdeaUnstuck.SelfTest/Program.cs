@@ -52,7 +52,7 @@ namespace IdeaUnstuck.SelfTest
                     var preview = new IdeaUnstuck.AddIn.UnstuckPane(Log, id => Console.WriteLine("Preview button: "+id)) { Dock=DockStyle.Fill };
                     var sample = new StateSnapshot { DocumentType=1, FileName="SMITH_FIRST_PART.SLDPRT", DocumentKey="preview", LengthUnit=0, BodyCount=0, InSketch=true, Sketch=new SketchState { Name="Sketch1", Support="Front Plane", EntityCount=3, OpenContours=1, ContourCount=1, ConstraintCode=2 } };
                     var paths=new GuidedPaths(Log); paths.Update(sample); preview.Render(sample,new Rules().Evaluate(sample),paths.Paths);
-                    using(var form=new Form { Text="IDEA Unstuck pane layout preview", Width=340, Height=940, StartPosition=FormStartPosition.CenterScreen }) { form.Controls.Add(preview); Application.Run(form); }
+                    using(var form=new Form { Text="IDEA Bridge pane layout preview", Width=340, Height=940, StartPosition=FormStartPosition.CenterScreen }) { form.Controls.Add(preview); Application.Run(form); }
                     return 0;
                 }
                 if (args.Contains("--shutdown-if-empty"))

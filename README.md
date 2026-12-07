@@ -1,12 +1,14 @@
-# IDEA Unstuck
+# IDEA Bridge
 
-IDEA Unstuck puts short instructions and rescue buttons in the SOLIDWORKS Task Pane. It is for students opening SOLIDWORKS for the first time. It reads the active part every 1.5 seconds. A student must press a button before the helper changes units, the view, the sketch being edited, or the rollback position.
+**IDEA Bridge is the new name of IDEA Unstuck (from 0.4.0, December 2026).** It is the one SOLIDWORKS add-in the IDEA lab installs, and it now covers three jobs: beginner SOLIDWORKS help (everything Unstuck did), IDEA Armory check in and check out from inside SOLIDWORKS (the [Armory card](#idea-armory-card)), and, next, the bridge between IdeaCAD and SOLIDWORKS (planned, not in 0.4.0). Installing 0.4.0 on a PC that has IDEA Bridge replaces it in place: one entry in SOLIDWORKS Add-Ins and one in Settings > Apps, both named IDEA Bridge. The repository keeps its name (pina-hash/idea-unstuck), and so do the code's namespaces, assembly names, COM GUIDs, the install folder and the registry and settings paths, on purpose: [docs/research/rename-to-bridge-2026-12.md](docs/research/rename-to-bridge-2026-12.md). What changed in each version: [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md).
+
+IDEA Bridge puts short instructions and rescue buttons in the SOLIDWORKS Task Pane. It is for students opening SOLIDWORKS for the first time. It reads the active part every 1.5 seconds. A student must press a button before the helper changes units, the view, the sketch being edited, or the rollback position.
 
 This is a classroom pilot. See [TEST_RESULTS.md](TEST_RESULTS.md) for the checks actually performed and the remaining checks before a lab rollout. SOLIDWORKS 2025 and 2026 are the targets. Version 0.3.x was built and tested with no SOLIDWORKS present (see [docs/AUDIT-v0.3.md](docs/AUDIT-v0.3.md)); v0.2 was tested on 2026.
 
-## v0.3: what a student sees
+## What a student sees (since v0.3)
 
-The pane has a dark title bar with the IDEA Unstuck icon and **A A+ A++** text sizes, remembered for each Windows user. Under it are two tabs, **Help** and **Practice**.
+The pane has a dark title bar with the IDEA Bridge icon and **A A+ A++** text sizes, remembered for each Windows user. Under it are two tabs, **Help** and **Practice**.
 
 - **Help** starts with a search box: "Type what's happening, in your own words". Up to five answers appear as the student types, each tagged **Something is wrong**, **How do I** or **What is**. Enter opens the top answer and Esc clears the box and hands the keyboard back to SOLIDWORKS. The search is the SolidWorks Day post's own search, ported line by line, over the same library (`design/kb-v2.json`).
 - **Your part right now** (v0.3.1, back from v0.1 and v0.2 at Mr. Pina's request): always shown while a part is open and updated on every 1.5 s check. It gives a health line ("Looks good. Nothing to fix right now." or "1 thing to fix"), the status line (file, in or out of a sketch and on which plane, units), and the sketch report (drawing items, closed and open outlines, how defined it is, and any Check Sketch result). Then one row per current issue with what it means, the next click and **Show me how**. The first issue the helper can fix itself gets the one blue button.
@@ -20,13 +22,13 @@ No network code, no account, no AI. Logs stay on the PC.
 
 ## Install on a lab PC (flash drive)
 
-Use the release asset `IDEA-Unstuck-USB-v0.3.1.zip`. `README.txt` inside it is the one-page instruction for someone who has never done this. In short: Extract All onto a drive, then on each PC close SOLIDWORKS and double-click **Install IDEA Unstuck.cmd**. It asks for administrator rights itself and works offline. It checks .NET Framework 4.8, stops if SOLIDWORKS is open, installs to `C:\Program Files\IDEA\Unstuck` for every Windows user, lists the SOLIDWORKS versions it found, upgrades v0.2, and is safe to run twice. It ends on one large PASS or FAIL line and appends one line to `logs\<COMPUTERNAME>.txt` on the drive. **Check IDEA Unstuck.cmd** reports what is installed, and **Uninstall IDEA Unstuck.cmd** (or Settings > Apps) removes it. The five-minute acceptance check is [docs/CHECK-v0.3.md](docs/CHECK-v0.3.md).
+Use the release asset `IDEA-Bridge-USB-v0.4.0.zip`. `README.txt` inside it is the one-page instruction for someone who has never done this. In short: Extract All onto a drive, then on each PC close SOLIDWORKS and double-click **Install IDEA Bridge.cmd**. It asks for administrator rights itself and works offline. It checks .NET Framework 4.8, stops if SOLIDWORKS is open, installs to `C:\Program Files\IDEA\Unstuck` for every Windows user, lists the SOLIDWORKS versions it found, upgrades IDEA Unstuck (v0.2 and later) in place, and is safe to run twice. It ends on one large PASS or FAIL line and appends one line to `logs\<COMPUTERNAME>.txt` on the drive. **Check IDEA Bridge.cmd** reports what is installed, and **Uninstall IDEA Bridge.cmd** (or Settings > Apps) removes it. The five-minute acceptance check is [docs/CHECK-v0.3.md](docs/CHECK-v0.3.md).
 
 Every Windows user gets the add-in at SOLIDWORKS startup with no box to tick. The installer registers it machine-wide, turns it on for everyone signed in right now, and a sign-in entry turns it on for each later user, including a first-ever sign-in. A student who turns it off in Tools > Add-Ins stays off.
 
 ## IDEA Armory card
 
-IDEA Armory (pina-hash/idea-armory) is the team's check-in/check-out app. It cannot install its own SOLIDWORKS add-in without an administrator, so IDEA Unstuck, which the lab already installed for every user, carries a small Armory card. Nothing new is installed. Research and decisions: [docs/research/armory-card-2026-12.md](docs/research/armory-card-2026-12.md).
+IDEA Armory (pina-hash/idea-armory) is the team's check-in/check-out app. It cannot install its own SOLIDWORKS add-in without an administrator, so IDEA Bridge, which the lab already installed for every user, carries a small Armory card. Nothing new is installed. Research and decisions: [docs/research/armory-card-2026-12.md](docs/research/armory-card-2026-12.md).
 
 - **When it shows:** the active document has been saved inside the Armory folder. The folder is `vaultRoot` in `%LOCALAPPDATA%\IDEA Armory\settings.json` (re-read when it changes), else `C:\IDEA\Armory`. Armory's own hidden `.armory` folder and `~$` files never count.
 - **How it knows the state:** Armory keeps every team file read-only unless this computer has it checked out, so the file's read-only bit says "checked out to you here" or not. SOLIDWORKS' save flag says whether there are unsaved changes, and its read-only state says whether SOLIDWORKS still opened it read-only.
@@ -60,9 +62,9 @@ The helper does not highlight open ends automatically, since changing the select
 
 ## Collect logs
 
-1. Hold **Ctrl** and click the **IDEA Unstuck** title inside the pane.
+1. Hold **Ctrl** and click the **IDEA Bridge** title inside the pane.
 2. Click **Teacher export**.
-3. Find the new `IDEA-Unstuck-...zip` on that Windows user's Desktop. It contains today's log for that user.
+3. Find the new `IDEA-Bridge-...zip` on that Windows user's Desktop. It contains today's log for that user.
 
 Logs are local at `%LOCALAPPDATA%\IDEA\Unstuck\log-YYYYMMDD.jsonl`. Nothing uploads them. Each Windows login has its own folder. Collecting another student's log requires that student's login or normal school IT access. Logs include the Windows user name at session start/end, file names, and error messages. Keep exports under the school's normal rules for student records.
 
@@ -79,9 +81,9 @@ The HTML report and JSON sidecar include the top ten diagnoses by count and comp
 ## Uninstall
 
 1. Save your work and close SOLIDWORKS.
-2. Double-click **Uninstall IDEA Unstuck.cmd** on the flash drive and choose **Yes** (or use Settings > Apps > IDEA Unstuck > Uninstall).
+2. Double-click **Uninstall IDEA Bridge.cmd** on the flash drive and choose **Yes** (or use Settings > Apps > IDEA Bridge > Uninstall).
 3. Wait for the green **PASS** line. The program directory, COM registration, startup logon entry, and the add-in's startup registry entries in local user profiles are removed.
-4. Open SOLIDWORKS and check that IDEA Unstuck is gone from **Tools > Add-Ins**.
+4. Open SOLIDWORKS and check that IDEA Bridge is gone from **Tools > Add-Ins**.
 
 Running install or uninstall twice is supported. Your part files and teaching logs are deliberately retained. The separately installed .NET Developer Pack is a build tool and is not removed by the add-in uninstaller.
 

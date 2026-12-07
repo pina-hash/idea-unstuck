@@ -109,9 +109,9 @@ namespace IdeaUnstuck.AddIn
             Tip(practiceTab, "Step-by-step practice parts. The boxes tick themselves when SOLIDWORKS shows the step is done.");
             Controls.Add(tabBar);
             header = new Panel { Dock = DockStyle.Top, Name = "Header" };
-            logo = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, AccessibleName = "IDEA Unstuck icon", TabStop = false };
+            logo = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, AccessibleName = "IDEA Bridge icon", TabStop = false };
             Guard("icon_load", () => { using (var st = typeof(UnstuckPane).Assembly.GetManifestResourceStream("IdeaUnstuck.AddIn.icon-64.png")) if (st != null) using (var src = Image.FromStream(st)) logo.Image = new Bitmap(src); });
-            title = new Label { Text = "IDEA Unstuck", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false, AccessibleName = "IDEA Unstuck" };
+            title = new Label { Text = "IDEA Bridge", AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false, AccessibleName = "IDEA Bridge" };
             title.Click += (s, e) => Guard("teacher_reveal", () => { if ((ModifierKeys & Keys.Control) != 0) { teacherMode = !teacherMode; export.Visible = teacherMode; Reflow(); } });
             header.Controls.Add(logo); header.Controls.Add(title);
             for (int i = 0; i < 3; i++)
@@ -134,7 +134,7 @@ namespace IdeaUnstuck.AddIn
             messageOk.Click += (s, e) => Guard("message_ok", () => { message.Visible = false; Reflow(); });
             message.Controls.Add(messageText); message.Controls.Add(messageOk);
             welcome = new Column(skin) { Card = true, Padding = new Padding(10), Gap = 4, Name = "Welcome" };
-            welcome.Controls.Add(new Words(skin, "Welcome to IDEA Unstuck", TextRole.Bold));
+            welcome.Controls.Add(new Words(skin, "Welcome to IDEA Bridge", TextRole.Bold));
             welcome.Controls.Add(new Words(skin, "1. Stuck? Type what is happening in the box above, in your own words."));
             welcome.Controls.Add(new Words(skin, "2. Or pick one of the common problems."));
             welcome.Controls.Add(new Words(skin, "3. The Practice tab walks you through your first part."));

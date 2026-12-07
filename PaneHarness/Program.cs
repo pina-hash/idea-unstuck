@@ -239,7 +239,7 @@ namespace PaneHarness
 
         static void Show()
         {
-            var form = new Form { Text = "IDEA Unstuck pane harness", ClientSize = new Size(340, 900) };
+            var form = new Form { Text = "IDEA Bridge pane harness", ClientSize = new Size(340, 900) };
             var pane = Make(0, true); form.Controls.Add(pane);
             var s = Mm(); pane.Render(s, new Rules().Evaluate(s), new GuidedPaths(log).Paths);
             Application.Run(form);

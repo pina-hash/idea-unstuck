@@ -97,10 +97,10 @@ namespace IdeaUnstuck.AddIn
             string folder = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Addin).Assembly.Location) ?? "", "icons");
             var pngs = TaskpaneIconSizes.Select(s => System.IO.Path.Combine(folder, "unstuck-" + s + ".png")).ToArray();
             ITaskpaneView view = null;
-            if (pngs.All(System.IO.File.Exists)) view = api.Get("ISldWorks.CreateTaskpaneView3", () => app.CreateTaskpaneView3(pngs, "IDEA Unstuck") as ITaskpaneView);
+            if (pngs.All(System.IO.File.Exists)) view = api.Get("ISldWorks.CreateTaskpaneView3", () => app.CreateTaskpaneView3(pngs, "IDEA Bridge") as ITaskpaneView);
             string bmp = System.IO.Path.Combine(folder, "taskpane-16x18.bmp");
-            if (view == null && System.IO.File.Exists(bmp)) view = api.Get("ISldWorks.CreateTaskpaneView2.icon", () => app.CreateTaskpaneView2(bmp, "IDEA Unstuck") as ITaskpaneView);
-            if (view == null) view = api.Get("ISldWorks.CreateTaskpaneView2", () => app.CreateTaskpaneView2("", "IDEA Unstuck") as ITaskpaneView);
+            if (view == null && System.IO.File.Exists(bmp)) view = api.Get("ISldWorks.CreateTaskpaneView2.icon", () => app.CreateTaskpaneView2(bmp, "IDEA Bridge") as ITaskpaneView);
+            if (view == null) view = api.Get("ISldWorks.CreateTaskpaneView2", () => app.CreateTaskpaneView2("", "IDEA Bridge") as ITaskpaneView);
             log.Write("taskpane_created", new { icon = view == null ? "none" : pngs.All(System.IO.File.Exists) ? "png-list" : "bitmap-or-none" });
             return view;
         }
@@ -284,6 +284,11 @@ namespace IdeaUnstuck.AddIn
             });
             if (started && verb != ArmoryLine.Show) pane.ShowMessage("Asking IDEA Armory...");
         }
+        // The name students see (IDEA Unstuck until 0.4.0). The GUID, ProgId and every
+        // registry path stay as they were, so an upgrade rewrites this same add-in entry
+        // instead of adding a second one. See docs/research/rename-to-bridge-2026-12.md.
+        public const string AddinTitle = "IDEA Bridge";
+        public const string AddinDescription = "Beginner SOLIDWORKS help and IDEA Armory check in and out, inside SOLIDWORKS. Works offline.";
         [ComRegisterFunction]
         public static void Register(Type type)
         {
@@ -292,7 +297,7 @@ namespace IdeaUnstuck.AddIn
             {
                 using (var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
                 using (var key = machine.CreateSubKey(@"SOFTWARE\SolidWorks\Addins\" + Id))
-                { key.SetValue("", 1, RegistryValueKind.DWord); key.SetValue("Title", "IDEA Unstuck"); key.SetValue("Description", "Plain-word help for students new to SOLIDWORKS. Works offline.");
+                { key.SetValue("", 1, RegistryValueKind.DWord); key.SetValue("Title", AddinTitle); key.SetValue("Description", AddinDescription);
                   // Add-Ins list icon. Not confirmed in the SOLIDWORKS API Help (its pages would not load here); harmless if ignored.
                   var icon = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(type.Assembly.Location) ?? "", "icons", "addin-16.bmp");
                   if (System.IO.File.Exists(icon)) key.SetValue("Icon Path", icon); }

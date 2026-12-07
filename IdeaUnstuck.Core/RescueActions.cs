@@ -85,7 +85,7 @@ namespace IdeaUnstuck.Core
                     default: return "This button is not available.";
                 }
             }
-            finally { if (record) api.Get("IModelDocExtension.FinishRecordingUndoObject", () => extension.FinishRecordingUndoObject("IDEA Unstuck: inches")); }
+            finally { if (record) api.Get("IModelDocExtension.FinishRecordingUndoObject", () => extension.FinishRecordingUndoObject("IDEA Bridge: inches")); }
             log.Write("rescue_result", new { action, success = ok });
             return ok ? action == "units" ? "Units are inches. Existing shapes keep their size." : "Done. Check your part." : "That click did not finish. Press Copy for AI or ask a TA.";
         }

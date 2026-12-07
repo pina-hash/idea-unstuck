@@ -1,4 +1,8 @@
-# IDEA Unstuck setup, v0.3. Runs under Windows PowerShell 5.1 (Windows 10 and 11).
+# IDEA Bridge setup (named IDEA Unstuck until 0.4.0).
+# Upgrade-safe rename: the add-in GUID, the install folder, the Run entry and the
+# Apps & features key keep their Unstuck-era names, so 0.4.0 replaces an installed
+# Unstuck in place. Only the names people see changed. docs/research/rename-to-bridge-2026-12.md
+# Runs under Windows PowerShell 5.1 (Windows 10 and 11).
 #   -Mode Install    copy to Program Files, register for every Windows user, add Apps & features entry
 #   -Mode Uninstall  remove all of it; students' parts and local help logs are kept
 #   -Mode Check      read-only: what is installed, which SOLIDWORKS versions are covered
@@ -10,14 +14,17 @@ param(
     [string]$Source = ''
 )
 $ErrorActionPreference = 'Stop'
-$Version = '0.3.1'
+$Version = '0.4.0'
+$Name = 'IDEA Bridge'
+# Internal, kept from IDEA Unstuck so an upgrade lands on the same files.
 $Target = Join-Path $env:ProgramFiles 'IDEA\Unstuck'
 $Guid = '{962CE2F1-BF2C-46F3-A8A5-DC6081767E13}'
 $PaneClsid = '{73B7229D-3403-4476-B3D0-67B7A5781BA2}'
 $RegAsm = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\RegAsm.exe'
 $RunName = 'IDEA Unstuck User Startup'
 $UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\IDEA Unstuck'
-$StartFolder = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\IDEA Unstuck'
+$StartFolder = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\IDEA Bridge'
+$OldStartFolder = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\IDEA Unstuck'
 $Publisher = 'IDEA, Don Bosco Tech'
 $Payload = @('IdeaUnstuck.AddIn.dll', 'IdeaUnstuck.Core.dll', 'Initialize-User.ps1', 'Setup.ps1', 'Uninstall.cmd', 'Check.cmd', 'unstuck.ico')
 $Icons = @('unstuck-20.png', 'unstuck-32.png', 'unstuck-40.png', 'unstuck-64.png', 'unstuck-96.png', 'unstuck-128.png', 'taskpane-16x18.bmp', 'addin-16.bmp')
@@ -110,14 +117,18 @@ function New-Shortcut([string]$path, [string]$targetPath, [string]$icon, [string
 }
 
 function Install {
-    if (-not (Test-Admin)) { throw 'This needs administrator rights. Double-click Install IDEA Unstuck.cmd and choose Yes.' }
+    if (-not (Test-Admin)) { throw 'This needs administrator rights. Double-click Install IDEA Bridge.cmd and choose Yes.' }
     if (-not (Test-Net48)) { throw '.NET Framework 4.8 is missing. Install it from Windows Update, then run this again.' }
     Stop-IfSolidWorksOpen
     foreach ($f in $Payload) { if (-not (Test-Path -LiteralPath (Join-Path $Source $f))) { throw ('Missing file ' + $f + '. Copy the whole folder from the ZIP again.') } }
     foreach ($f in $Icons) { if (-not (Test-Path -LiteralPath (Join-Path $Source ('icons\' + $f)))) { throw ('Missing file icons\' + $f + '. Copy the whole folder from the ZIP again.') } }
     Get-ChildItem -LiteralPath $Source -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
     $before = Get-InstalledVersion
-    if ($before) { Say ('Found IDEA Unstuck ' + $before + '. Upgrading it.') }
+    if ($before) {
+        $wasUnstuck = $false; $parsed = $null
+        if ([version]::TryParse($before, [ref]$parsed)) { $wasUnstuck = $parsed -lt [version]'0.4.0' }
+        if ($wasUnstuck) { Say ('Found IDEA Unstuck ' + $before + '. Upgrading it to ' + $Name + '.') } else { Say ('Found ' + $Name + ' ' + $before + '. Upgrading it.') }
+    }
     $years = Get-SolidWorksYears
     if ($years.Count -eq 0) { Say 'No SOLIDWORKS found. Installing anyway; it will load once SOLIDWORKS is installed.' }
     else { Say ('SOLIDWORKS found: ' + ($years -join ', ')) }
@@ -137,14 +148,15 @@ function Install {
     # Apps & features
     New-Item -Path $UninstallKey -Force | Out-Null
     $size = [int]((Get-ChildItem -LiteralPath $Target -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
-    $values = @{ DisplayName = 'IDEA Unstuck'; DisplayVersion = $Version; Publisher = $Publisher; DisplayIcon = (Join-Path $Target 'unstuck.ico'); InstallLocation = $Target
-                 UninstallString = ('"' + (Join-Path $Target 'Uninstall.cmd') + '"'); Comments = 'Offline SOLIDWORKS help for students.' }
+    $values = @{ DisplayName = $Name; DisplayVersion = $Version; Publisher = $Publisher; DisplayIcon = (Join-Path $Target 'unstuck.ico'); InstallLocation = $Target
+                 UninstallString = ('"' + (Join-Path $Target 'Uninstall.cmd') + '"'); Comments = 'Beginner SOLIDWORKS help and IDEA Armory check in and out. Was IDEA Unstuck.' }
     foreach ($k in $values.Keys) { New-ItemProperty -Path $UninstallKey -Name $k -PropertyType String -Value $values[$k] -Force | Out-Null }
     foreach ($k in @('NoModify', 'NoRepair')) { New-ItemProperty -Path $UninstallKey -Name $k -PropertyType DWord -Value 1 -Force | Out-Null }
     New-ItemProperty -Path $UninstallKey -Name 'EstimatedSize' -PropertyType DWord -Value $size -Force | Out-Null
-    # Start menu: one shortcut, with the icon, to the read-only check.
+    # Start menu: one shortcut, with the icon, to the read-only check. The Unstuck-era folder goes.
+    if (Test-Path -LiteralPath $OldStartFolder) { Remove-Item -LiteralPath $OldStartFolder -Recurse -Force }
     New-Item -ItemType Directory -Path $StartFolder -Force | Out-Null
-    New-Shortcut (Join-Path $StartFolder 'Check IDEA Unstuck.lnk') (Join-Path $Target 'Check.cmd') (Join-Path $Target 'unstuck.ico') 'Shows whether IDEA Unstuck is installed and which SOLIDWORKS versions it covers.'
+    New-Shortcut (Join-Path $StartFolder 'Check IDEA Bridge.lnk') (Join-Path $Target 'Check.cmd') (Join-Path $Target 'unstuck.ico') 'Shows whether IDEA Bridge is installed and which SOLIDWORKS versions it covers.'
     # Verify what we just did.
     $problems = Get-Problems
     if ($problems.Count -gt 0) { throw ('Installed, but these checks failed: ' + ($problems -join '; ')) }
@@ -158,7 +170,7 @@ function Get-Problems {
     foreach ($f in $Payload) { if (-not (Test-Path -LiteralPath (Join-Path $Target $f))) { $p.Add('missing ' + $f) | Out-Null } }
     foreach ($f in $Icons) { if (-not (Test-Path -LiteralPath (Join-Path $Target ('icons\' + $f)))) { $p.Add('missing icons\' + $f) | Out-Null } }
     $addin = 'HKLM:\SOFTWARE\SolidWorks\Addins\' + $Guid
-    if (-not (Test-Path $addin) -or (Get-Item $addin).GetValue('Title') -ne 'IDEA Unstuck') { $p.Add('SOLIDWORKS add-in entry missing') | Out-Null }
+    if (-not (Test-Path $addin) -or (Get-Item $addin).GetValue('Title') -ne $Name) { $p.Add('SOLIDWORKS add-in entry missing') | Out-Null }
     foreach ($clsid in @($Guid, $PaneClsid)) {
         $inproc = 'Registry::HKEY_CLASSES_ROOT\CLSID\' + $clsid + '\InprocServer32'
         $code = $null
@@ -166,12 +178,13 @@ function Get-Problems {
         if (-not $code -or $code -notlike '*IDEA/Unstuck/IdeaUnstuck.AddIn.DLL') { $p.Add('COM registration for ' + $clsid + ' does not point at Program Files') | Out-Null }
     }
     try { $null = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name $RunName -ErrorAction Stop } catch { $p.Add('sign-in startup entry missing') | Out-Null }
-    if (-not (Test-Path $UninstallKey)) { $p.Add('Apps & features entry missing') | Out-Null }
+    if (-not (Test-Path $UninstallKey) -or (Get-Item $UninstallKey).GetValue('DisplayName') -ne $Name) { $p.Add('Apps & features entry missing') | Out-Null }
+    if (Test-Path -LiteralPath $OldStartFolder) { $p.Add('old IDEA Unstuck Start menu folder still there') | Out-Null }
     return $p
 }
 
 function Uninstall {
-    if (-not (Test-Admin)) { throw 'This needs administrator rights. Double-click Uninstall IDEA Unstuck.cmd and choose Yes.' }
+    if (-not (Test-Admin)) { throw 'This needs administrator rights. Double-click Uninstall IDEA Bridge.cmd and choose Yes.' }
     Stop-IfSolidWorksOpen
     $before = Get-InstalledVersion
     Unregister-Existing
@@ -188,7 +201,7 @@ function Uninstall {
         if ($LASTEXITCODE -ne 0) { $Notes.Add('could not open the sign-in settings of ' + $profile.LocalPath) | Out-Null; continue }
         try { Remove-UserRegistration $mount } finally { [GC]::Collect(); [GC]::WaitForPendingFinalizers(); & reg.exe unload ('HKU\' + $mount) 2>&1 | Out-Null }
     }
-    if (Test-Path -LiteralPath $StartFolder) { Remove-Item -LiteralPath $StartFolder -Recurse -Force }
+    foreach ($f in @($StartFolder, $OldStartFolder)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Recurse -Force } }
     if (Test-Path -LiteralPath $Target) {
         $resolved = (Resolve-Path -LiteralPath $Target).ProviderPath
         if ($resolved.TrimEnd('\') -ne (Join-Path $env:ProgramFiles 'IDEA\Unstuck')) { throw 'Unexpected installation path. Cleanup stopped.' }
@@ -201,7 +214,7 @@ function Uninstall {
     if (Test-Path ('HKLM:\SOFTWARE\SolidWorks\Addins\' + $Guid)) { $left += 'add-in entry' }
     if (Test-Path $UninstallKey) { $left += 'Apps & features entry' }
     if ($left.Count -gt 0) { throw ('Some parts could not be removed: ' + ($left -join ', ')) }
-    $what = if ($before) { 'Removed IDEA Unstuck ' + $before } else { 'IDEA Unstuck was not installed; nothing left behind' }
+    $what = if ($before) { 'Removed ' + $Name + ' ' + $before } else { $Name + ' was not installed; nothing left behind' }
     return ($what + '. Student parts and help logs were kept.')
 }
 
@@ -210,7 +223,7 @@ function Check {
     $years = Get-SolidWorksYears
     Say ('Installed version:   ' + $(if ($v) { $v } else { 'not installed' }))
     Say ('SOLIDWORKS on this PC: ' + $(if ($years.Count) { $years -join ', ' } else { 'none found' }))
-    if (-not $v) { throw 'IDEA Unstuck is not installed on this PC.' }
+    if (-not $v) { throw ($Name + ' is not installed on this PC.') }
     $problems = Get-Problems
     foreach ($f in $Payload + ($Icons | ForEach-Object { 'icons\' + $_ })) { Say ((('{0,-28}' -f $f)) + $(if (Test-Path -LiteralPath (Join-Path $Target $f)) { 'present' } else { 'MISSING' })) }
     $me = 'HKCU:\Software\SolidWorks\AddInsStartup\' + $Guid
@@ -219,12 +232,12 @@ function Check {
     Say ('Starts with SOLIDWORKS for you: ' + $mine)
     if (Get-Process SLDWORKS -ErrorAction SilentlyContinue) { Say 'SOLIDWORKS is running now. That is fine for this check.' }
     if ($problems.Count -gt 0) { throw ('Installed ' + $v + ', but: ' + ($problems -join '; ')) }
-    return ('IDEA Unstuck ' + $v + ' is installed' + $(if ($years.Count) { ' for SOLIDWORKS ' + ($years -join ' and ') + '.' } else { '. No SOLIDWORKS found on this PC.' }))
+    return ($Name + ' ' + $v + ' is installed' + $(if ($years.Count) { ' for SOLIDWORKS ' + ($years -join ' and ') + '.' } else { '. No SOLIDWORKS found on this PC.' }))
 }
 
 try {
     Write-Host ''
-    Write-Host ('IDEA Unstuck ' + $Version + ' - ' + $Mode) -ForegroundColor Cyan
+    Write-Host ($Name + ' ' + $Version + ': ' + $Mode) -ForegroundColor Cyan
     $reason = switch ($Mode) { 'Install' { Install } 'Uninstall' { Uninstall } 'Check' { Check } }
     if ($Notes.Count) { $reason += ' Note: ' + ($Notes -join '; ') + '.' }
     Say ('Took {0:0.0} seconds.' -f $Watch.Elapsed.TotalSeconds)

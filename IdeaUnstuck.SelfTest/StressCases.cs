@@ -20,7 +20,7 @@ namespace IdeaUnstuck.SelfTest
             dynamic addin = Api.Get("ISldWorks.GetAddInObject", () => app.GetAddInObject("IdeaUnstuck.AddIn"));
             string expected = typeof(IdeaUnstuck.AddIn.Addin).Assembly.ManifestModule.ModuleVersionId.ToString();
             Dictionary<string, object> Metrics() => new JavaScriptSerializer().Deserialize<Dictionary<string, object>>((string)addin.GetMetrics());
-            if (addin == null) { Skip("stress: install this build and load IDEA Unstuck first. Needs Mr. Pina."); return; }
+            if (addin == null) { Skip("stress: install this build and load IDEA Bridge first. Needs Mr. Pina."); return; }
             try { if ((string)Metrics()["build"] != expected) { Skip("stress: installed add-in differs from this build. Needs Mr. Pina."); return; } }
             catch (Exception) { Skip("stress: installed add-in has no current metrics endpoint. Needs Mr. Pina."); return; }
             if (app.GetDocumentCount() != 0) { Skip("stress: close existing documents first; no student document will be touched."); return; }

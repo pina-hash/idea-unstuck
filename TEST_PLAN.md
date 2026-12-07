@@ -1,4 +1,4 @@
-# IDEA Unstuck test plan
+# IDEA Bridge test plan (was IDEA Unstuck)
 
 Use disposable parts and standard English templates. Tests change only their own fixtures. The console prints one PASS or FAIL per executed case and a final count. A caught API exception fails its case. See TEST_RESULTS.md for actual runs.
 
@@ -60,7 +60,7 @@ Record unperformed checks as NOT RUN, never PASS. A failed fixture is a test fai
 
 Automated: `dotnet run --project tools/ArmoryCheck -c Release` (Linux or Windows) and SelfTest `--unit` run the same 22 logic cases (folder from settings, inside or outside the folder, the button for every state, the exact pipe line Armory accepts, plain words with no dashes). SelfTest `--unit` also drives the real pane (card shown only for a team file, one button by state, hidden under an open answer, clicks send the verb). PaneHarness draws the card in five states at every width and scale. None of these touch a real Armory or SOLIDWORKS.
 
-On a real lab PC, with SOLIDWORKS 2025, IDEA Armory installed and signed in, and this IDEA Unstuck build installed. Use a practice project, never a team's live file. Record each step as PASS, FAIL or NOT RUN.
+On a real lab PC, with SOLIDWORKS 2025, IDEA Armory installed and signed in, and this IDEA Bridge build installed. Use a practice project, never a team's live file. Record each step as PASS, FAIL or NOT RUN.
 
 1. **Outside the folder:** open a part saved on the Desktop. The IDEA Armory card must not show.
 2. **Read-only team part:** in Armory, make sure the practice part is not checked out. Open it from `C:\IDEA\Armory` in SOLIDWORKS. The card says "Read-only. Check out to change it." with **Check out** and the **Show in Armory** link.
@@ -76,3 +76,13 @@ On a real lab PC, with SOLIDWORKS 2025, IDEA Armory installed and signed in, and
 12. **Changed folder:** in Armory's settings, move the Armory folder (only on a test account). Within 5 s, files in the new folder get the card and files in the old one do not.
 13. **No freeze:** during steps 3 to 10, SOLIDWORKS must never stop responding. Check today's log (`%LOCALAPPDATA%\IDEA\Unstuck\log-*.jsonl`) for `armory_sent` lines with `delivered: true` and no `exception` lines naming armory.
 14. **Two Windows users:** sign in as a second student on the same PC. Their card must use their own Armory (their own settings and their own pipe), never the first student's.
+
+## Rename to IDEA Bridge (0.4.0)
+
+On one lab PC that has IDEA Unstuck 0.3.1 (or 0.2) installed. Record each step as PASS, FAIL or NOT RUN. CI runs steps 1 to 3 on windows-latest with no SOLIDWORKS; steps 4 and 5 need SOLIDWORKS.
+
+1. Close SOLIDWORKS. Run **Install IDEA Bridge.cmd** from the 0.4.0 drive. The PASS line says "Upgraded 0.3.1 to 0.4.0".
+2. Settings > Apps > Installed apps, search **IDEA**: exactly one entry, **IDEA Bridge** 0.4.0. No **IDEA Unstuck** entry.
+3. Start menu: an **IDEA Bridge** folder with **Check IDEA Bridge**; no **IDEA Unstuck** folder.
+4. Open SOLIDWORKS. **Tools > Add-Ins**: exactly one row, **IDEA Bridge**, with its boxes as they were for Unstuck (a student who had turned it off stays off). The Task Pane tab opens a pane titled **IDEA Bridge**.
+5. The text size the student chose under Unstuck (A, A+ or A++) is still chosen, and the welcome card stays dismissed if it was. Both live in the unchanged `HKCU\Software\IDEA\Unstuck`.

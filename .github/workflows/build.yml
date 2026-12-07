@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Publish a release with this tag (for example v0.3.1) on the commit this run builds. Leave empty for a plain build.'
+        description: 'Publish a release with this tag (for example v0.4.0) on the commit this run builds. Leave empty for a plain build.'
         required: false
         default: ''
 permissions:
@@ -85,7 +85,7 @@ jobs:
       - name: Install cycle from the ZIP, as a flash drive holds it
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = Get-ChildItem dist\IDEA-Unstuck-USB-v*.zip | Select-Object -First 1
+          $zip = Get-ChildItem dist\IDEA-Bridge-USB-v*.zip | Select-Object -First 1
           $usb = Join-Path $env:RUNNER_TEMP 'usb'
           Expand-Archive $zip.FullName -DestinationPath $usb -Force
           function Run([string]$name) {
@@ -98,21 +98,48 @@ jobs:
           function Expect([string]$name, [int]$want) { $c = Run $name; if ($c -ne $want) { throw "$name returned $c, expected $want" } }
           function Version { $d = 'C:\Program Files\IDEA\Unstuck\IdeaUnstuck.AddIn.dll'; if (Test-Path $d) { [Reflection.AssemblyName]::GetAssemblyName($d).Version.ToString(3) } else { 'none' } }
           "--- fresh install" | Tee-Object -Append install-cycle.txt
-          Expect 'Install IDEA Unstuck.cmd' 0
-          if ((Version) -ne '0.3.1') { throw "installed version $(Version)" }
-          $u = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\IDEA Unstuck'
-          "Apps & features: $($u.DisplayName) $($u.DisplayVersion) by $($u.Publisher) icon=$($u.DisplayIcon)" | Tee-Object -Append install-cycle.txt
-          if ($u.DisplayName -ne 'IDEA Unstuck' -or $u.Publisher -ne 'IDEA, Don Bosco Tech' -or $u.DisplayVersion -ne '0.3.1') { throw 'Apps & features entry wrong' }
-          Expect 'Check IDEA Unstuck.cmd' 0
+          # One product, whatever its name: the add-in key and the Apps & features key are the Unstuck-era ones.
+          $addinKey = 'HKLM:\SOFTWARE\SolidWorks\Addins\{962CE2F1-BF2C-46F3-A8A5-DC6081767E13}'
+          $appsKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\IDEA Unstuck'
+          $startDir = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
+          function ExpectBridge {
+            if ((Version) -ne '0.4.0') { throw "installed version $(Version)" }
+            $u = Get-ItemProperty $appsKey
+            "Apps & features: $($u.DisplayName) $($u.DisplayVersion) by $($u.Publisher) icon=$($u.DisplayIcon)" | Tee-Object -Append install-cycle.txt
+            if ($u.DisplayName -ne 'IDEA Bridge' -or $u.Publisher -ne 'IDEA, Don Bosco Tech' -or $u.DisplayVersion -ne '0.4.0') { throw 'Apps & features entry wrong' }
+            $named = @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { $_.GetValue('DisplayName') -match '^IDEA (Unstuck|Bridge)$' })
+            if ($named.Count -ne 1) { throw "expected one Apps & features entry, found $($named.Count)" }
+            $addins = @(Get-ChildItem 'HKLM:\SOFTWARE\SolidWorks\Addins' -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('Title') -match '^IDEA (Unstuck|Bridge)$' })
+            if ($addins.Count -ne 1 -or $addins[0].GetValue('Title') -ne 'IDEA Bridge') { throw "expected one add-in titled IDEA Bridge, found $($addins.Count)" }
+            if (Test-Path (Join-Path $startDir 'IDEA Unstuck')) { throw 'old Start menu folder left behind' }
+            if (-not (Test-Path (Join-Path $startDir 'IDEA Bridge\Check IDEA Bridge.lnk'))) { throw 'Start menu shortcut missing' }
+            "one IDEA Bridge entry in Apps & features and in SOLIDWORKS Add-Ins" | Tee-Object -Append install-cycle.txt
+          }
+          Expect 'Install IDEA Bridge.cmd' 0
+          ExpectBridge
+          Expect 'Check IDEA Bridge.cmd' 0
           "--- install again (must be harmless)" | Tee-Object -Append install-cycle.txt
-          Expect 'Install IDEA Unstuck.cmd' 0
-          Expect 'Check IDEA Unstuck.cmd' 0
+          Expect 'Install IDEA Bridge.cmd' 0
+          Expect 'Check IDEA Bridge.cmd' 0
           "--- uninstall" | Tee-Object -Append install-cycle.txt
-          Expect 'Uninstall IDEA Unstuck.cmd' 0
+          Expect 'Uninstall IDEA Bridge.cmd' 0
           if ((Version) -ne 'none') { throw 'files left behind' }
-          if (Test-Path 'HKLM:\SOFTWARE\SolidWorks\Addins\{962CE2F1-BF2C-46F3-A8A5-DC6081767E13}') { throw 'add-in key left behind' }
-          Expect 'Check IDEA Unstuck.cmd' 1
-          "--- v0.2 pilot, then v0.3 over it" | Tee-Object -Append install-cycle.txt
+          if (Test-Path $addinKey) { throw 'add-in key left behind' }
+          if (Test-Path (Join-Path $startDir 'IDEA Bridge')) { throw 'Start menu folder left behind' }
+          Expect 'Check IDEA Bridge.cmd' 1
+          "--- IDEA Unstuck 0.3.1 (the last release under the old name), then IDEA Bridge over it" | Tee-Object -Append install-cycle.txt
+          gh release download v0.3.1 --pattern 'IDEA-Unstuck-USB-v0.3.1.zip' --dir v031zip
+          Expand-Archive v031zip\IDEA-Unstuck-USB-v0.3.1.zip -DestinationPath v031 -Force
+          & cmd.exe /c ('"' + (Join-Path (Resolve-Path v031) 'Install IDEA Unstuck.cmd') + '" /quiet') 2>&1 | Tee-Object -Append install-cycle.txt | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'IDEA Unstuck 0.3.1 install failed' }
+          if ((Version) -ne '0.3.1' -or (Get-ItemProperty $appsKey).DisplayName -ne 'IDEA Unstuck' -or -not (Test-Path (Join-Path $startDir 'IDEA Unstuck'))) { throw 'IDEA Unstuck 0.3.1 did not install as expected' }
+          "IDEA Unstuck installed: $(Version)" | Tee-Object -Append install-cycle.txt
+          Expect 'Install IDEA Bridge.cmd' 0
+          ExpectBridge
+          Expect 'Check IDEA Bridge.cmd' 0
+          Expect 'Uninstall IDEA Bridge.cmd' 0
+          if ((Version) -ne 'none') { throw 'files left behind after the upgrade' }
+          "--- v0.2 pilot, then IDEA Bridge over it" | Tee-Object -Append install-cycle.txt
           gh release download v0.2.0-pilot --pattern '*.zip' --dir v02zip
           Expand-Archive (Get-ChildItem v02zip\*.zip | Select-Object -First 1).FullName -DestinationPath v02pilot -Force
           $bat = Get-ChildItem v02pilot -Recurse -Filter install.bat | Select-Object -First 1
@@ -120,14 +147,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'v0.2 install.bat failed' }
           "v0.2 installed: $(Version)" | Tee-Object -Append install-cycle.txt
           if ((Version) -ne '0.2.0') { throw 'v0.2 did not install' }
-          Expect 'Install IDEA Unstuck.cmd' 0
-          if ((Version) -ne '0.3.1') { throw "upgrade left $(Version)" }
-          Expect 'Check IDEA Unstuck.cmd' 0
+          Expect 'Install IDEA Bridge.cmd' 0
+          ExpectBridge
+          Expect 'Check IDEA Bridge.cmd' 0
           "--- drive log" | Tee-Object -Append install-cycle.txt
           $log = Join-Path $usb ('logs\' + $env:COMPUTERNAME + '.txt')
           Get-Content $log | Tee-Object -Append install-cycle.txt
           $lines = @(Get-Content $log)
-          if ($lines.Count -ne 8) { throw "expected 8 log lines, found $($lines.Count)" }
+          if ($lines.Count -ne 11) { throw "expected 11 log lines, found $($lines.Count)" }
           foreach ($l in $lines | Where-Object { $_ -match ' INSTALL ' }) { if ($l -notmatch ' PASS ') { throw "install line not PASS: $l" }; if ([double]($l -replace '.*seconds=([\d.]+).*', '$1') -gt 30) { throw "install over 30 s: $l" } }
         env:
           GH_TOKEN: ${{ github.token }}
@@ -160,10 +187,10 @@ jobs:
           $tag = if ('${{ inputs.release_tag }}') { '${{ inputs.release_tag }}' } else { $env:GITHUB_REF_NAME }
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "bad tag $tag" }
           $env:GITHUB_REF_NAME = $tag
-          $zip = (Get-ChildItem dist\IDEA-Unstuck-USB-v*.zip | Select-Object -First 1).FullName
+          $zip = (Get-ChildItem dist\IDEA-Bridge-USB-v*.zip | Select-Object -First 1).FullName
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
-          $notes = "Flash-drive installer for IDEA Unstuck $env:GITHUB_REF_NAME. Extract All onto a drive, then double-click Install IDEA Unstuck.cmd on each lab PC. See README.txt inside and docs/CHECK-v0.3.md.`n`nSHA-256: $hash`n`nBuilt and install-cycled on windows-latest with no SOLIDWORKS; loading inside SOLIDWORKS 2025 and 2026 is checked by hand (docs/CHECK-v0.3.md)."
+          $notes = "Flash-drive installer for IDEA Bridge $env:GITHUB_REF_NAME (called IDEA Unstuck until 0.4.0; it upgrades an installed Unstuck in place). Extract All onto a drive, then double-click Install IDEA Bridge.cmd on each lab PC. See README.txt inside, docs/RELEASE-NOTES.md and docs/CHECK-v0.3.md.`n`nSHA-256: $hash`n`nBuilt and install-cycled on windows-latest with no SOLIDWORKS; loading inside SOLIDWORKS 2025 and 2026 is checked by hand (docs/CHECK-v0.3.md)."
           # --target creates the tag on this exact commit when it does not exist yet.
-          gh release create $env:GITHUB_REF_NAME $zip --target $env:GITHUB_SHA --title "IDEA Unstuck $env:GITHUB_REF_NAME" --notes $notes
+          gh release create $env:GITHUB_REF_NAME $zip --target $env:GITHUB_SHA --title "IDEA Bridge $env:GITHUB_REF_NAME" --notes $notes
         env:
           GH_TOKEN: ${{ github.token }}

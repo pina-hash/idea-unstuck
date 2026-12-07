@@ -1,12 +1,12 @@
-# Builds dist\IDEA-Unstuck-USB-v<version>.zip, laid out exactly as it sits on a
+# Builds dist\IDEA-Bridge-USB-v<version>.zip, laid out exactly as it sits on a
 # flash drive after "Extract All": the three .cmd files, README.txt, logs\, files\.
 # Run after: dotnet build IdeaUnstuck.sln -c Release
-param([string]$Version = '0.3.1', [string]$Configuration = 'Release')
+param([string]$Version = '0.4.0', [string]$Configuration = 'Release')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $bin = Join-Path $root ('IdeaUnstuck.AddIn\bin\' + $Configuration + '\net48')
 $dist = Join-Path $root 'dist'
-$stage = Join-Path $dist ('IDEA-Unstuck-USB-v' + $Version)
+$stage = Join-Path $dist ('IDEA-Bridge-USB-v' + $Version)
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path (Join-Path $stage 'files\icons'), (Join-Path $stage 'logs') -Force | Out-Null
 Copy-Item (Join-Path $root 'usb\*.cmd'), (Join-Path $root 'usb\README.txt') $stage
@@ -20,7 +20,7 @@ $sw = Get-ChildItem $stage -Recurse -File | Where-Object { $_.Name -like 'SolidW
 if ($sw) { throw ('A SOLIDWORKS DLL is in the package: ' + ($sw.Name -join ', ')) }
 $v = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $stage 'files\IdeaUnstuck.AddIn.dll')).Version.ToString(3)
 if ($v -ne $Version) { throw ('Built add-in is ' + $v + ', expected ' + $Version) }
-$zip = Join-Path $dist ('IDEA-Unstuck-USB-v' + $Version + '.zip')
+$zip = Join-Path $dist ('IDEA-Bridge-USB-v' + $Version + '.zip')
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
