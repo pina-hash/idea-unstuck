@@ -12,7 +12,17 @@ Run in a Linux container (.NET SDK 10.0.115, no Windows, no SOLIDWORKS, no Armor
 | `tools/SearchCheck` (unchanged search port) | 881 queries, 0 differences, 22 of 22 pins |
 | InteropCheck compare against v0.2.0-pilot's DLLs | AddIn 18 shared types equal, 11 interfaces, 0 slot conflicts; Core 26 of 26 equal, 23 interfaces, 0 slot conflicts (Core now also embeds `IModelDoc2.GetSaveFlag` and `IsOpenedReadOnly`) |
 
-NOT RUN here (need Windows): SelfTest `--unit` including the new pane case, PaneHarness pictures and checks for the five Armory states, and the flash-drive cycle. CI runs them on the next push to main or a pull request; this branch alone does not trigger the workflow. NOT RUN anywhere: the card with a real Armory, inside SOLIDWORKS 2025 or 2026, on a lab PC (TEST_PLAN.md, IDEA Armory card, steps 1 to 14).
+Windows CI, `build.yml` started by hand on this branch (run 47755017310, commit c82e420, windows-latest, no SOLIDWORKS, no Armory): every step green.
+
+| Check | Result |
+| --- | --- |
+| SelfTest `--unit` | 53 PASS, 0 FAIL, 0 SKIP (22 Armory logic cases, 1 Armory pane case). The first run (47754828105) had 52 PASS, 1 FAIL: "first-part path follows observed steps and survives Save As", failing on main since 2026-12-02 because its test sketch did not say it was on a plane; fixed in the test fixture (c82e420) |
+| ArmoryCheck | 22 PASS, 0 FAIL |
+| InteropCheck against v0.2.0-pilot | AddIn problems=0, Core problems=0 |
+| PaneHarness | 97 pictures (the five Armory states included, every width and scale for two of them, high contrast for one), 0 failures: card shown only for team files, the right single button per state, no horizontal scroll, no stale layout, no button under 36 px. p95: unchanged poll 0.0 ms, changed poll 18.6 ms, search 21.3 ms, open answer 28.7 ms |
+| Flash-drive install cycle | passed, unchanged |
+
+The pictures are in that run's `pane-shots` artifact; they were not looked at by eye in this session (the artifact host is blocked from this container). NOT RUN anywhere: the card with a real Armory, inside SOLIDWORKS 2025 or 2026, on a lab PC (TEST_PLAN.md, IDEA Armory card, steps 1 to 14).
 
 ## v0.3.0 (ledger 0348, 2026-09-29)
 
