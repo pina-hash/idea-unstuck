@@ -97,6 +97,8 @@ This is a logon mechanism, not a service. School policy can disable logon progra
 
 ## For the person building it
 
+- **Never remove a feature without Mr. Pina's say** (2026-12-07). A card, button or label that leaves the pane fails `node --test tools/feature-guard-selftest.mjs` (the Feature guard workflow runs it on every push) until it is put back or recorded in `docs/feature-removals/` with his own words or the control that replaces it.
+
 The repository contains `IdeaUnstuck.Core`, `IdeaUnstuck.AddIn`, and `IdeaUnstuck.SelfTest`. It builds an x64 .NET Framework 4.8 add-in with fixed GUID `{962CE2F1-BF2C-46F3-A8A5-DC6081767E13}`. Install the .NET SDK and the **.NET Framework 4.8 Developer Pack**. This PC uses .NET SDK 10.0.401. The Developer Pack was installed and its targeting assemblies verified before source code was written.
 
 Build from the repository directory:

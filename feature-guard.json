@@ -1,0 +1,8 @@
+{
+	"about": "What tools/feature-guard.mjs treats as user-facing: the IDEA Bridge pane. A removal needs docs/feature-removals/<slug>.md.",
+	"roots": ["IdeaUnstuck.AddIn", "IdeaUnstuck.Core"],
+	"extensions": [".cs"],
+	"exclude": ["\\.Tests?/", "SelfTest"],
+	"routes": null,
+	"approvals": "docs/feature-removals"
+}
