@@ -10,6 +10,7 @@ The pane has a dark title bar with the IDEA Unstuck icon and **A A+ A++** text s
 
 - **Help** starts with a search box: "Type what's happening, in your own words". Up to five answers appear as the student types, each tagged **Something is wrong**, **How do I** or **What is**. Enter opens the top answer and Esc clears the box and hands the keyboard back to SOLIDWORKS. The search is the SolidWorks Day post's own search, ported line by line, over the same library (`design/kb-v2.json`).
 - **Your part right now** (v0.3.1, back from v0.1 and v0.2 at Mr. Pina's request): always shown while a part is open and updated on every 1.5 s check. It gives a health line ("Looks good. Nothing to fix right now." or "1 thing to fix"), the status line (file, in or out of a sketch and on which plane, units), and the sketch report (drawing items, closed and open outlines, how defined it is, and any Check Sketch result). Then one row per current issue with what it means, the next click and **Show me how**. The first issue the helper can fix itself gets the one blue button.
+- **IDEA Armory** (2026-12, not released yet): shown only when the open part, assembly or drawing is inside the IDEA Armory folder (`C:\IDEA\Armory`, or the folder set in Armory). It says in one line whether the file is checked out to you here or read-only, with one button: **Check out** when read-only, **Make it editable** when Armory checked it out but SOLIDWORKS still has it read-only, **Check in** when it is checked out and saved, and none with "Save first" when there are unsaved changes. A small **Show in Armory** link opens Armory on the file. See [IDEA Armory card](#idea-armory-card).
 - **Common problems**: six rows, then **Browse all answers**, closed until clicked and grouped by kind.
 - An answer **replaces** the list: Back, the title, the fix in bold, numbered steps tagged with where to look (Left panel, Top ribbon, Bottom-right corner, Keyboard...), then **Did that fix it? Yes / Not yet**. Not yet shows related answers and "Still stuck? Raise your hand." **Read it to me** reads the answer aloud (Windows speech, offline). **Copy for AI** is a small link at the very bottom.
 - **Practice**: the guided paths with real check boxes that SOLIDWORKS state ticks. One path is open at a time. **Show me where** opens a hint; **Do it for me** is a small link under a step.
@@ -22,6 +23,19 @@ No network code, no account, no AI. Logs stay on the PC.
 Use the release asset `IDEA-Unstuck-USB-v0.3.1.zip`. `README.txt` inside it is the one-page instruction for someone who has never done this. In short: Extract All onto a drive, then on each PC close SOLIDWORKS and double-click **Install IDEA Unstuck.cmd**. It asks for administrator rights itself and works offline. It checks .NET Framework 4.8, stops if SOLIDWORKS is open, installs to `C:\Program Files\IDEA\Unstuck` for every Windows user, lists the SOLIDWORKS versions it found, upgrades v0.2, and is safe to run twice. It ends on one large PASS or FAIL line and appends one line to `logs\<COMPUTERNAME>.txt` on the drive. **Check IDEA Unstuck.cmd** reports what is installed, and **Uninstall IDEA Unstuck.cmd** (or Settings > Apps) removes it. The five-minute acceptance check is [docs/CHECK-v0.3.md](docs/CHECK-v0.3.md).
 
 Every Windows user gets the add-in at SOLIDWORKS startup with no box to tick. The installer registers it machine-wide, turns it on for everyone signed in right now, and a sign-in entry turns it on for each later user, including a first-ever sign-in. A student who turns it off in Tools > Add-Ins stays off.
+
+## IDEA Armory card
+
+IDEA Armory (pina-hash/idea-armory) is the team's check-in/check-out app. It cannot install its own SOLIDWORKS add-in without an administrator, so IDEA Unstuck, which the lab already installed for every user, carries a small Armory card. Nothing new is installed. Research and decisions: [docs/research/armory-card-2026-12.md](docs/research/armory-card-2026-12.md).
+
+- **When it shows:** the active document has been saved inside the Armory folder. The folder is `vaultRoot` in `%LOCALAPPDATA%\IDEA Armory\settings.json` (re-read when it changes), else `C:\IDEA\Armory`. Armory's own hidden `.armory` folder and `~$` files never count.
+- **How it knows the state:** Armory keeps every team file read-only unless this computer has it checked out, so the file's read-only bit says "checked out to you here" or not. SOLIDWORKS' save flag says whether there are unsaved changes, and its read-only state says whether SOLIDWORKS still opened it read-only.
+- **What the buttons send:** Check out and Make it editable send Armory's **Check out and open**, which, for a file SOLIDWORKS has open, makes it editable in place or opens it again, keeping unsaved changes. Check in sends **Check in**; Armory finishes it when the file is closed in SOLIDWORKS. Show in Armory sends **Show in Armory**. Armory answers in its own window or a Windows notification.
+- **How it sends:** through `ArmoryShell.exe`, the program File Explorer's Armory right-click items run. Its path comes from the command Armory registers for those items, then `%LOCALAPPDATA%\IDEAArmory\current`, then `%LOCALAPPDATA%\Programs\IDEA Armory`. ArmoryShell starts Armory if it is not running. If ArmoryShell refuses, the card writes the same line, `1<TAB>verb<TAB>path<TAB>tick<LF>`, to Armory's named pipe for this Windows user, after checking that the program serving it is `IdeaArmory.exe`.
+- **If Armory is not installed** the card says so in one line and offers nothing. If it is installed but not running, it adds "IDEA Armory is not running. A button here starts it."
+- **Rules kept:** the card never changes the document and never asks SOLIDWORKS to do anything. On SOLIDWORKS' UI thread it only reads the file's read-only bit and a cached settings file. The registry and pipe check (every 5 s at most) and every send run on a thread-pool thread that never touches SOLIDWORKS. No network: the pipe is local and only this Windows user can open it.
+- **Polling:** parts are polled every 1.5 s as before. An assembly or drawing is now also polled every 1.5 s, but only while it is inside the Armory folder, and that read stops after its name, path, save flag and read-only state. The two-minute "Need a hand?" card stays a part helper.
+- **Code:** decisions in `IdeaUnstuck.Core/Armory.cs` (pure, tested on Linux by `tools/ArmoryCheck` and on Windows by SelfTest `--unit`); Windows reads and sends in `IdeaUnstuck.AddIn/ArmoryLink.cs`; drawing in `UnstuckPane.cs`.
 
 ## Rescue actions
 
@@ -130,7 +144,8 @@ Each UTF-8 JSON Lines record has `schema: 1`, UTC ISO-8601 `utc`, a random `sess
 | document_saved | saveType, name |
 | diagnosis_appeared | Id, Title |
 | diagnosis_cleared | id, seconds (duration) |
-| button_pressed | action: find, units, edit, exit, roll, undo, front, copy, export, or path_toggle (also path) |
+| button_pressed | action: find, units, edit, exit, roll, undo, front, copy, export, or path_toggle (also path); armory (also verb and state) |
+| armory_sent | verb (checkoutopen, checkin or show), route (shell, pipe, shell+pipe or none), delivered |
 | rescue_result | action, success |
 | guided_step_completed | id (a1-a9, b1-b4, c1-c4, d1-d2, e1-e8), document |
 | stuck_triggered | reason (two_minutes, four_undos, or three_cancels), errors |

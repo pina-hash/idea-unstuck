@@ -31,6 +31,19 @@ namespace PaneHarness
             Sketch = new SketchState { Name = "Sketch1", Support = "Front Plane", SupportKind = "plane", EntityCount = 4, ContourCount = 1, OpenContours = 1, ClosedContours = 0, ConstraintCode = 2, ConstraintName = "Under defined", ConstraintMeaning = "Some lines can still move." } };
         static StateSnapshot Clean() => new StateSnapshot { DocumentType = 1, DocumentKey = "h", FileName = "SMITH_PART.SLDPRT", LengthUnit = 3, UnitSystem = 3, BodyCount = 1, Path = "C:\\x.SLDPRT" };
 
+        // IDEA Armory card states, made up: a team part inside C:\IDEA\Armory.
+        static StateSnapshot Team() { var s = Clean(); s.FileName = "Plate.SLDPRT"; s.Path = @"C:\IDEA\Armory\Robot 2027\Arm\Plate.SLDPRT"; return s; }
+        static ArmoryFacts Armory(string state)
+        {
+            var f = new ArmoryFacts { FullPath = @"C:\IDEA\Armory\Robot 2027\Arm\Plate.SLDPRT", FileName = "Plate.SLDPRT", RelativePath = @"Robot 2027\Arm\Plate.SLDPRT", FileExists = true, ReadOnlyOnDisk = false, ArmoryInstalled = true, ArmoryRunning = true };
+            if (state == "armory-read-only") f.ReadOnlyOnDisk = true;
+            if (state == "armory-unsaved") f.Dirty = true;
+            if (state == "armory-not-running") { f.ReadOnlyOnDisk = true; f.ArmoryRunning = false; }
+            if (state == "armory-missing") { f.ArmoryInstalled = false; f.ArmoryRunning = false; }
+            return f;
+        }
+        static readonly Dictionary<string, string> ArmoryButtons = new Dictionary<string, string> { ["armory-read-only"] = "Check out", ["armory-checked-out"] = "Check in", ["armory-unsaved"] = null, ["armory-not-running"] = "Check out", ["armory-missing"] = null };
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -43,11 +56,13 @@ namespace PaneHarness
             var shots = new List<object>();
             foreach (var scale in new[] { 1f, 1.25f, 1.5f })
                 foreach (var width in new[] { 260, 320, 420 })
-                    foreach (var state in new[] { "first-run", "empty", "typing", "answer", "right-now", "practice", "no-document", "sketch-check" })
+                    foreach (var state in new[] { "first-run", "empty", "typing", "answer", "right-now", "practice", "no-document", "sketch-check", "armory-read-only", "armory-checked-out" })
                         shots.Add(Shot(outDir, state, width, scale, false));
             shots.Add(Shot(outDir, "answer", 320, 1f, true));
             shots.Add(Shot(outDir, "right-now", 320, 1f, true));
             shots.Add(Shot(outDir, "answer-a++", 320, 1f, false));
+            foreach (var state in new[] { "armory-unsaved", "armory-not-running", "armory-missing" }) shots.Add(Shot(outDir, state, 320, 1f, false));
+            shots.Add(Shot(outDir, "armory-read-only", 320, 1f, true));
             report["shots"] = shots;
             report["timing"] = Timing();
             report["focus"] = FocusCheck();
@@ -85,7 +100,12 @@ namespace PaneHarness
                     case "sketch-check": pane.Render(OpenSketch(), new Rules().Evaluate(OpenSketch()), paths); break;
                     case "practice": { var g = new GuidedPaths(log); var s = Mm(); s.LengthUnit = 3; s.UnitSystem = 3; g.Update(s); pane.Render(s, new Rules().Evaluate(s), g.Paths); pane.ShowPractice(true); break; }
                     case "no-document": pane.Render(NoDoc(), new Rules().Evaluate(NoDoc()), paths); break;
+                    default:
+                        if (state.StartsWith("armory-")) pane.Render(Team(), new Rules().Evaluate(Team()), paths, Armory(state));
+                        break;
                 }
+                if (state.StartsWith("armory-")) ArmoryCheck(pane, state, width, scale);
+                else if (IdeaUnstuck.AddIn.Ui.Column.IsShown(pane.Find("ArmoryCard"))) failures.Add(state + ": the Armory card shows for a file outside the Armory folder");
                 Application.DoEvents();
                 var name = state + "-w" + width + "-s" + (int)(scale * 100) + (highContrast ? "-hc" : "") + ".png";
                 using (var bmp = new Bitmap(w, h))
@@ -108,6 +128,22 @@ namespace PaneHarness
                 form.Hide();
                 return new { name, width, scale, highContrast, horizontalScroll = hscroll, overflow = wide.Count, shortButtons = small.Count, staleLayout = stale.Count, contentHeight = pane.BodyContentHeight };
             }
+        }
+
+        // The card is there for a team file, with the one button its state calls for, and nothing else.
+        static void ArmoryCheck(UnstuckPane pane, string state, int width, float scale)
+        {
+            var tag = state + " w" + width + " s" + (int)(scale * 100);
+            var card = pane.Find("ArmoryCard");
+            if (!IdeaUnstuck.AddIn.Ui.Column.IsShown(card)) { failures.Add(tag + ": Armory card not shown"); return; }
+            var button = (IdeaUnstuck.AddIn.Ui.Tile)pane.Find("ArmoryButton");
+            var want = ArmoryButtons[state];
+            if (want == null && button.Visible) failures.Add(tag + ": a button (" + button.Text + ") where none belongs");
+            if (want != null && (!button.Visible || button.Text != want)) failures.Add(tag + ": button should be " + want + ", is " + (button.Visible ? button.Text : "hidden"));
+            var show = pane.Find("ArmoryShow");
+            if (show.Visible != (state != "armory-missing")) failures.Add(tag + ": Show in Armory link " + (show.Visible ? "shown" : "missing"));
+            int buttons = All(card).OfType<IdeaUnstuck.AddIn.Ui.Tile>().Count(t => t.Visible && t.Style != IdeaUnstuck.AddIn.Ui.TileStyle.Link);
+            if (buttons > 1) failures.Add(tag + ": " + buttons + " buttons on the Armory card");
         }
 
         static IEnumerable<Control> All(Control c) => c.Controls.Cast<Control>().SelectMany(x => new[] { x }.Concat(All(x)));

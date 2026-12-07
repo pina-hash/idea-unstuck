@@ -55,3 +55,24 @@ Record unperformed checks as NOT RUN, never PASS. A failed fixture is a test fai
 - Manually repeat SOLIDWORKS shutdown during active polling ten times, then add-in unload/reload ten times. Record process exit/start, duplicate panes/handlers, event counts and exceptions after each. These lifecycle tests are not automated or passed yet.
 - Run `tools/test-summary.ps1 -WorkFolder .\release\test-results\summary-check`, then summarize actual exported logs. Verify the HTML's print layout fits one landscape page. The script checks data and privacy separately from layout.
 - Read the student wording with a teacher and students. Confirm the sixth-grade target and exact menu names on the school installation; see docs/wording.md.
+
+## IDEA Armory card (2026-12)
+
+Automated: `dotnet run --project tools/ArmoryCheck -c Release` (Linux or Windows) and SelfTest `--unit` run the same 22 logic cases (folder from settings, inside or outside the folder, the button for every state, the exact pipe line Armory accepts, plain words with no dashes). SelfTest `--unit` also drives the real pane (card shown only for a team file, one button by state, hidden under an open answer, clicks send the verb). PaneHarness draws the card in five states at every width and scale. None of these touch a real Armory or SOLIDWORKS.
+
+On a real lab PC, with SOLIDWORKS 2025, IDEA Armory installed and signed in, and this IDEA Unstuck build installed. Use a practice project, never a team's live file. Record each step as PASS, FAIL or NOT RUN.
+
+1. **Outside the folder:** open a part saved on the Desktop. The IDEA Armory card must not show.
+2. **Read-only team part:** in Armory, make sure the practice part is not checked out. Open it from `C:\IDEA\Armory` in SOLIDWORKS. The card says "Read-only. Check out to change it." with **Check out** and the **Show in Armory** link.
+3. **Check out:** press **Check out**. Within a few seconds Armory answers (its window or a notification). The SOLIDWORKS title bar must lose "[Read-Only]" without closing the part, and within 2 s the card says "Checked out to you here. You can change it." with **Check in**. Note how long it took.
+4. **Unsaved:** change a dimension and rebuild. The card must drop the button and say "Save first (Ctrl+S). Then you can check it in." Press Ctrl+S. **Check in** comes back within 2 s. (A 2025 file opened in 2026 may count as unsaved until it is saved once; note it if seen.)
+5. **Check in:** press **Check in**. The pane says Armory checks it in when you close it. Close the part. In Armory, the file must be checked in, with the new version, and on disk it must be read-only again.
+6. **Show in Armory:** with any team file open, press **Show in Armory**. Armory's window must come to the front on that file.
+7. **Already open read-only, then checked out elsewhere:** open a team part read-only, then check it out from File Explorer (right-click > IDEA Armory > Check out). The card should say "Checked out, but SOLIDWORKS still has it read-only." with **Make it editable**. Press it; SOLIDWORKS must become editable.
+8. **Someone else has it:** have a second student check out the practice part on another PC. Open it here. The card says read-only; **Check out** must end with Armory saying who has it, and nothing changes in SOLIDWORKS.
+9. **Assembly and drawing:** repeat steps 2 and 3 with an assembly and a drawing from the folder. The card shows for both; the "Right now" card still says the helper works on parts.
+10. **Armory not running:** quit Armory from its tray icon. Within 5 s the card adds "IDEA Armory is not running. A button here starts it." Press **Show in Armory**: Armory must start and show the file.
+11. **Armory not installed:** on a PC without Armory, open a file saved in `C:\IDEA\Armory`. The card says "IDEA Armory is not on this computer, so it can't check this file in or out." and offers nothing.
+12. **Changed folder:** in Armory's settings, move the Armory folder (only on a test account). Within 5 s, files in the new folder get the card and files in the old one do not.
+13. **No freeze:** during steps 3 to 10, SOLIDWORKS must never stop responding. Check today's log (`%LOCALAPPDATA%\IDEA\Unstuck\log-*.jsonl`) for `armory_sent` lines with `delivered: true` and no `exception` lines naming armory.
+14. **Two Windows users:** sign in as a second student on the same PC. Their card must use their own Armory (their own settings and their own pipe), never the first student's.

@@ -1,5 +1,13 @@
 # IDEA Unstuck handoff
 
+## IDEA Armory card (2026-12-07, branch claude/project-thread-xqsiha, not released)
+
+Mr. Pina asked (2026-10) for Armory check in and check out inside SOLIDWORKS without a new install. Unstuck's pane now has an **IDEA Armory** card for any document inside the Armory folder, with one button chosen by the file's state (Check out, Make it editable, Check in, or "Save first") and a Show in Armory link. It talks to the running Armory exactly as File Explorer's right-click items do. What it does and why: [README.md](README.md#idea-armory-card), [docs/research/armory-card-2026-12.md](docs/research/armory-card-2026-12.md). Lab steps: [TEST_PLAN.md](TEST_PLAN.md#idea-armory-card-2026-12).
+
+- Not merged, no version bump, no release. Version stays 0.3.1.
+- Nothing here has run with a real Armory or inside SOLIDWORKS. The logic is tested on Linux (`tools/ArmoryCheck`, 22 cases); the pane cases and pictures run only on Windows CI (SelfTest `--unit`, PaneHarness).
+- Calls you may want to undo: the button is the blue Primary style, like Right now's; assemblies and drawings inside the Armory folder are now polled every 1.5 s (path, save flag and read-only state only); Check out always sends Armory's "Check out and open" so SOLIDWORKS becomes editable without closing the file.
+
 ## v0.3.1 (2026-09-29, same session)
 
 Mr. Pina asked for the v0.1/v0.2 live detector back. The Help tab now always shows **Your part right now** while a part is open: health line, status line, sketch report, and every current issue with its next click. v0.3.0 showed at most one issue and hid otherwise. v0.3.1 also follows the post's updated search: a one-typo match on a word of five or more letters scores 2.5, and a reverse prefix needs 5 letters. Mr. Pina's audited library changed the post's answer to "how do i make a hole" to **Make a hole without a Cut**, so that pin now follows the post.

@@ -36,6 +36,10 @@ namespace IdeaUnstuck.AddIn
         DSldWorksEvents_Event appEvents;
         DPartDocEvents_Event partEvents;
         IModelDoc2 boundPart;
+        // The active document of any type, so the IDEA Armory card follows assemblies and drawings too.
+        IModelDoc2 boundDoc;
+        ArmoryLink armory;
+        ArmoryFacts armoryFacts = new ArmoryFacts();
         StateReader reader;
         DiagnosisTracker diagnoses;
         GuidedPaths paths;
@@ -62,6 +66,7 @@ namespace IdeaUnstuck.AddIn
                 log.Write("session_start", new { user = Environment.UserName, solidworks = api.Get("ISldWorks.RevisionNumber", () => app.RevisionNumber(), "unknown"), addin = typeof(Addin).Assembly.GetName().Version.ToString() });
                 reader = new StateReader(log); diagnoses = new DiagnosisTracker(log); paths = new GuidedPaths(log);
                 progress = new ProgressTelemetry(log);
+                armory = new ArmoryLink(log, QueueRefresh);
                 taskpane = CreateTaskpane();
                 if (taskpane == null) { DisconnectFromSW(); return false; }
                 pane = api.Get("ITaskpaneView.AddControl", () => taskpane.AddControl("IdeaUnstuck.Pane", "") as UnstuckPane);
@@ -151,6 +156,7 @@ namespace IdeaUnstuck.AddIn
             refreshQueued = true;
             try { pane.BeginInvoke((Action)(() => { refreshQueued = false; try { if (!disposed) RefreshBinding(); } catch (Exception ex) { log.Exception("deferred_refresh", ex); } })); }
             catch { refreshQueued = false; throw; }
+            // QueueRefresh is also called from ArmoryLink's thread-pool check; BeginInvoke is safe there.
         }
         void DetachPart()
         {
@@ -159,16 +165,17 @@ namespace IdeaUnstuck.AddIn
                 api.Run("unsubscribe.UndoPostNotify", () => partEvents.UndoPostNotify -= UndoHappened);
                 api.Run("unsubscribe.FileSavePostNotify", () => partEvents.FileSavePostNotify -= FileSaved);
             }
-            partEvents = null; boundPart = null;
+            partEvents = null; boundPart = null; boundDoc = null;
         }
         void RefreshBinding()
         {
             if (disposed || timer == null) return;
             timer.Stop();
             var doc = api.Get("ISldWorks.ActiveDoc", () => app.ActiveDoc as IModelDoc2);
-            if (!ReferenceEquals(doc, boundPart))
+            if (!ReferenceEquals(doc, boundDoc))
             {
                 DetachPart(); diagnoses.Reset(DateTime.UtcNow); paths.Reset();
+                boundDoc = doc;
                 if (doc != null && api.Get("IModelDoc2.GetType", () => doc.GetType()) == 1)
                 {
                     boundPart = doc;
@@ -181,7 +188,9 @@ namespace IdeaUnstuck.AddIn
                 }
             }
             ReadAndRender();
-            if (boundPart != null) timer.Start();
+            // Parts are polled as before. Any other document is polled only while it is inside the
+            // Armory folder, and then the read stops after its path, save flag and read-only state.
+            if (boundPart != null || (boundDoc != null && armoryFacts.InVault)) timer.Start();
         }
         void Tick(object sender, EventArgs args)
         {
@@ -189,7 +198,7 @@ namespace IdeaUnstuck.AddIn
             {
                 if (busy || disposed) return;
                 var doc = api.Get("ISldWorks.ActiveDoc", () => app.ActiveDoc as IModelDoc2);
-                if (doc == null || api.Get("IModelDoc2.GetType", () => doc.GetType()) != 1) { RefreshBinding(); return; }
+                if (doc == null || !ReferenceEquals(doc, boundDoc)) { RefreshBinding(); return; }
                 ReadAndRender(true);
             }
             catch (Exception ex) { log.Exception("timer_tick", ex); }
@@ -205,10 +214,16 @@ namespace IdeaUnstuck.AddIn
                 var state = reader.Read(app);
                 if (disposed || pane == null || pane.IsDisposed) return;
                 var list = new Rules().Evaluate(state);
-                diagnoses.Update(state, list, DateTime.UtcNow); paths.Update(state);
+                // Assemblies and drawings are polled only for the IDEA Armory card. Their diagnosis
+                // timing stays event-driven as before, and the two-minute "Need a hand?" card is a
+                // part helper, so it never appears beside "This helper works on parts".
+                if (state.DocumentType == 1 || !isPoll) diagnoses.Update(state, list, DateTime.UtcNow);
+                if (state.DocumentType != 1) list.RemoveAll(d => d.Id == "stuck");
+                paths.Update(state);
                 progress.Observe(state);
                 foreach (var card in list) if (string.IsNullOrWhiteSpace(card.Title) || string.IsNullOrWhiteSpace(card.Meaning) || string.IsNullOrWhiteSpace(card.NextClick)) blankCards++;
-                pane.Render(state, list, paths.Paths);
+                armoryFacts = armory?.Observe(state) ?? new ArmoryFacts();
+                pane.Render(state, list, paths.Paths, armoryFacts);
                 documentType = state.DocumentType;
                 renderCount++;
             }
@@ -221,6 +236,7 @@ namespace IdeaUnstuck.AddIn
             {
                 if (busy || disposed) return;
                 if (action == "focus-sw") { FocusSolidWorks(); return; }
+                if (action.StartsWith("armory:", StringComparison.Ordinal)) { ArmoryAction(action.Substring(7)); return; }
                 if (action == "copy" || action.StartsWith("copy:", StringComparison.Ordinal))
                 {
                     var topic = action.Length > 5 ? KnowledgeBase.Embedded.Find(action.Substring(5)) : null;
@@ -248,6 +264,25 @@ namespace IdeaUnstuck.AddIn
                 }
             }
             catch (Exception ex) { log.Exception("button_handler", ex); pane?.ShowMessage("That click did not finish. Ask a TA."); }
+        }
+        // The IDEA Armory card's button: one line to Armory, off this thread. The keyboard is not
+        // handed back to SOLIDWORKS here, because Armory may bring its own question to the front.
+        void ArmoryAction(string verb)
+        {
+            var facts = armoryFacts;
+            if (armory == null || facts == null || !facts.InVault) return;
+            var target = pane;
+            bool started = armory.Send(verb, facts.FullPath, (delivered, installed) =>
+            {
+                try
+                {
+                    if (disposed || target == null || target.IsDisposed) return;
+                    target.BeginInvoke((Action)(() => { try { if (!disposed && !target.IsDisposed) target.ShowMessage(ArmoryCard.SentWords(verb, delivered, installed)); } catch (Exception ex) { log.Exception("armory_message", ex); } }));
+                    QueueRefresh();
+                }
+                catch (Exception ex) { log.Exception("armory_reply", ex); }
+            });
+            if (started && verb != ArmoryLine.Show) pane.ShowMessage("Asking IDEA Armory...");
         }
         [ComRegisterFunction]
         public static void Register(Type type)

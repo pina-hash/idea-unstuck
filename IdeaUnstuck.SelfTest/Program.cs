@@ -311,6 +311,38 @@ namespace IdeaUnstuck.SelfTest
                 Require(json.Contains("\"retained\":4096") && stats.MaxConcurrent == 1 && stats.BlockedOverlap == 1, "Statistics are wrong or unbounded.");
                 stats.Reset(); Require(stats.Count == 0 && stats.Enter(), "Reset failed."); stats.Leave(1);
             });
+            Case("armory card: shown only for a team file, one button by state, hidden under an answer, clicks send the verb", () => {
+                var sent = new List<string>();
+                using (var form = new Form { Width = 340, Height = 900 })
+                using (var pane = new IdeaUnstuck.AddIn.UnstuckPane(Log, id => sent.Add(id), new IdeaUnstuck.AddIn.MemoryPaneSettings { WelcomeDismissed = true }, 1f) { Dock = DockStyle.Fill }) {
+                    form.Controls.Add(pane); form.Show(); Application.DoEvents();
+                    bool Shown(string name) => IdeaUnstuck.AddIn.Ui.Column.IsShown(pane.Find(name));
+                    var part = new StateSnapshot { DocumentType = 1, DocumentKey = "arm", LengthUnit = 3, BodyCount = 1, FileName = "Plate.SLDPRT", Path = @"C:\IDEA\Armory\Robot\Plate.SLDPRT" };
+                    ArmoryFacts F(bool readOnly, bool dirty = false, bool inVault = true) => new ArmoryFacts { FullPath = part.Path, RelativePath = inVault ? @"Robot\Plate.SLDPRT" : null, FileExists = true, ReadOnlyOnDisk = readOnly, Dirty = dirty, ArmoryInstalled = true, ArmoryRunning = true };
+                    pane.Render(part, new Rules().Evaluate(part), new GuidedPaths(Log).Paths, F(false, inVault: false));
+                    Require(!Shown("ArmoryCard"), "Card shown for a file outside the Armory folder.");
+                    pane.Render(part, new Rules().Evaluate(part), new GuidedPaths(Log).Paths, F(true));
+                    var button = (Tile)pane.Find("ArmoryButton");
+                    Require(Shown("ArmoryCard") && button.Visible && button.Text == "Check out", "Read-only team file: no Check out button.");
+                    button.PerformClick();
+                    ((Tile)pane.Find("ArmoryShow")).PerformClick();
+                    Require(string.Join(",", sent) == "armory:checkoutopen,armory:show", "Clicks sent: " + string.Join(",", sent));
+                    pane.Render(part, new Rules().Evaluate(part), new GuidedPaths(Log).Paths, F(false, dirty: true));
+                    Require(!button.Visible && ((Words)pane.Find("ArmoryDetail")).Text.StartsWith("Save first"), "Unsaved team file offered a button or no Save first.");
+                    pane.Render(part, new Rules().Evaluate(part), new GuidedPaths(Log).Paths, F(false));
+                    Require(button.Visible && button.Text == "Check in", "Saved checked-out file: no Check in.");
+                    pane.OpenEntryById("fillet");
+                    pane.Render(part, new Rules().Evaluate(part), new GuidedPaths(Log).Paths, F(true));
+                    Require(!Shown("ArmoryCard"), "Card showed over an open answer.");
+                    ((Tile)pane.Find("Back")).PerformClick();
+                    Require(Shown("ArmoryCard") && button.Text == "Check out", "Card did not come back after Back, or kept an old button.");
+                    var assembly = new StateSnapshot { DocumentType = 2, DocumentKey = "asm", FileName = "Arm.SLDASM", Path = @"C:\IDEA\Armory\Robot\Arm.SLDASM" };
+                    pane.Render(assembly, new Rules().Evaluate(assembly), new GuidedPaths(Log).Paths, F(true));
+                    Require(Shown("ArmoryCard"), "Card missing for a team assembly.");
+                    pane.Render(new StateSnapshot(), new Rules().Evaluate(new StateSnapshot()), new GuidedPaths(Log).Paths, null);
+                    Require(!Shown("ArmoryCard"), "Card stayed with no document open.");
+                }
+            });
             Case("help pane v0.3: search, answer in place, polling preserves reading", () => {
                 using (var form = new Form { Width = 340, Height = 900 })
                 using (var pane = new IdeaUnstuck.AddIn.UnstuckPane(Log, id => { }, new IdeaUnstuck.AddIn.MemoryPaneSettings { WelcomeDismissed = true }, 1f) { Dock = DockStyle.Fill }) {

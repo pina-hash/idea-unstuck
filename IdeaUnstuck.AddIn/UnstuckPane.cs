@@ -58,6 +58,12 @@ namespace IdeaUnstuck.AddIn
         readonly Words rightNowText, statusText, sketchText;
         readonly Column issues;
         readonly Tile rightNowButton;
+        // IDEA Armory card (Core/Armory.cs decides; this only draws it).
+        readonly Column armoryCard;
+        readonly Words armoryHeadline, armoryDetail, armoryNote;
+        readonly Tile armoryButton, armoryShow;
+        ArmoryCardView armoryView = new ArmoryCardView();
+        string armoryKey = "";
         Tile browseToggle;
         readonly Tile export;
         readonly Dictionary<string, Tile> groupToggles = new Dictionary<string, Tile>();
@@ -162,6 +168,18 @@ namespace IdeaUnstuck.AddIn
             newPart.Click += (s, e) => Guard("new_part", () => Act("newpart"));
             Tip(newPart, "Starts a new, empty part, the same as File > New > Part.");
             noDocument.Controls.Add(newPart);
+            // IDEA Armory: only for a file inside the Armory folder. One button, chosen by the file's state.
+            armoryCard = new Column(skin) { Padding = new Padding(14, 10, 10, 10), Gap = 6, Visible = false, Name = "ArmoryCard" };
+            armoryCard.Controls.Add(new Words(skin, "IDEA Armory", TextRole.SmallBold) { Soft = true });
+            armoryHeadline = new Words(skin, "", TextRole.Bold) { Name = "ArmoryHeadline" };
+            armoryDetail = new Words(skin, "") { Soft = true, Name = "ArmoryDetail" };
+            armoryButton = new Tile(skin, "", TileStyle.Primary) { Name = "ArmoryButton", Visible = false };
+            armoryButton.Click += (s, e) => Guard("armory_button", () => ArmoryPressed(armoryView.ButtonVerb));
+            armoryNote = new Words(skin, "") { Soft = true, Name = "ArmoryNote" };
+            armoryShow = new Tile(skin, ArmoryCard.ShowLabel, TileStyle.Link) { Name = "ArmoryShow", Visible = false };
+            armoryShow.Click += (s, e) => Guard("armory_show", () => ArmoryPressed(armoryView.LinkVerb));
+            Tip(armoryShow, "Opens IDEA Armory on this file, so you can see who has it and its history.");
+            foreach (Control c in new Control[] { armoryHeadline, armoryDetail, armoryButton, armoryNote, armoryShow }) armoryCard.Controls.Add(c);
             home = new Column(skin) { Gap = 4, Name = "Home" };
             browse = new Column(skin) { Gap = 4, Visible = false, Name = "Browse" };
             answer = new Column(skin) { Gap = 8, Visible = false, Name = "Answer" };
@@ -169,7 +187,7 @@ namespace IdeaUnstuck.AddIn
             export.Click += (s, e) => Guard("export", () => Act("export"));
             Tip(export, "Saves today's local log to the Desktop as a ZIP. Nothing is sent anywhere.");
             BuildHome();
-            foreach (Control c in new Control[] { message, search, welcome, results, rightNow, noDocument, home, answer, export }) helpView.Controls.Add(c);
+            foreach (Control c in new Control[] { message, search, welcome, results, rightNow, noDocument, armoryCard, home, answer, export }) helpView.Controls.Add(c);
             if (help == null) { search.Enabled = false; home.Controls.Clear(); home.Controls.Add(new Words(skin, "Help could not load. Raise your hand.")); }
 
             practiceView = new Column(skin) { Gap = 6, Visible = false, Name = "PracticeView" };
@@ -196,6 +214,7 @@ namespace IdeaUnstuck.AddIn
             tabBar.Height = t.Px(38); tabBar.BackColor = t.Panel;
             message.BackColor = t.Message; welcome.BackColor = t.Row; rightNow.BackColor = t.Row; rightNow.Edge = t.CardEdge;
             noDocument.BackColor = t.Row; noDocument.Edge = t.CardEdge; answer.BackColor = t.Page;
+            armoryCard.BackColor = t.Row; armoryCard.Edge = t.PanelBorder;
             search.ApplyTheme();
             for (int i = 0; i < 3; i++) sizeButtons[i].Selected = t.TextSize == i;
             ForEachDeep(this, c => c.Invalidate());
@@ -345,7 +364,7 @@ namespace IdeaUnstuck.AddIn
             answer.SuspendLayout(); helpView.SuspendLayout();
             try { BuildAnswer(e); } finally { answer.ResumeLayout(false); helpView.ResumeLayout(false); }
             double built = watch.Elapsed.TotalMilliseconds;
-            results.Visible = false; home.Visible = false; rightNow.Visible = false; noDocument.Visible = false; welcome.Visible = false;
+            results.Visible = false; home.Visible = false; rightNow.Visible = false; noDocument.Visible = false; armoryCard.Visible = false; welcome.Visible = false;
             answer.Visible = true;
             Reflow();
             body.AutoScrollPosition = new Point(0, 0);
@@ -507,6 +526,24 @@ namespace IdeaUnstuck.AddIn
             bool answerOpen = openEntry != null;
             noDocument.Visible = !answerOpen && documentType == 0;
             rightNow.Visible = !answerOpen && documentType != 0;
+            armoryCard.Visible = !answerOpen && documentType != 0 && armoryView.Visible;
+        }
+
+        void ArmoryPressed(string verb)
+        {
+            if (string.IsNullOrEmpty(verb)) return;
+            log.Write("button_pressed", new { action = "armory", verb, state = armoryView.State });
+            Act("armory:" + verb);
+        }
+
+        void BuildArmory(ArmoryCardView v)
+        {
+            armoryHeadline.Text = v.Headline;
+            armoryDetail.Text = v.Detail; armoryDetail.Visible = v.Detail.Length > 0;
+            armoryNote.Text = v.Note; armoryNote.Visible = v.Note.Length > 0;
+            armoryButton.Visible = v.ButtonLabel != null;
+            if (v.ButtonLabel != null) { armoryButton.Text = v.ButtonLabel; armoryButton.UpdateName(); tips.SetToolTip(armoryButton, v.ButtonTip); }
+            armoryShow.Visible = v.LinkVerb != null;
         }
 
         void RightNowPressed()
@@ -575,7 +612,10 @@ namespace IdeaUnstuck.AddIn
         /// Called by the 1.5 s poll. Changes only the card and the practice ticks,
         /// and only when they changed, so nothing moves under a reading student.
         /// </summary>
-        public void Render(StateSnapshot state, List<Diagnosis> diagnoses, List<GuidedPath> guided)
+        public void Render(StateSnapshot state, List<Diagnosis> diagnoses, List<GuidedPath> guided) => Render(state, diagnoses, guided, null);
+
+        /// <summary>The poll, with the IDEA Armory card's facts (null: no card).</summary>
+        internal void Render(StateSnapshot state, List<Diagnosis> diagnoses, List<GuidedPath> guided, ArmoryFacts armory)
         {
             var watch = Stopwatch.StartNew();
             bool changed = false;
@@ -586,6 +626,13 @@ namespace IdeaUnstuck.AddIn
             {
                 cardKey = key; documentType = type; changed = true;
                 if (type != 0) BuildStatus(state, diagnoses);
+                ShowCard();
+            }
+            var view = ArmoryCard.Decide(armory);
+            if (view.Key != armoryKey)
+            {
+                armoryKey = view.Key; armoryView = view; changed = true;
+                BuildArmory(view);
                 ShowCard();
             }
             string pk = guided == null ? "" : string.Join("|", guided.Select(p => p.Title + ":" + string.Concat(p.Steps.Select(s => s.Done ? "1" : "0"))));

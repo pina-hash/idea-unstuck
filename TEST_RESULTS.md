@@ -1,5 +1,19 @@
 # Verification report
 
+## IDEA Armory card (2026-12-07, branch claude/project-thread-xqsiha)
+
+Run in a Linux container (.NET SDK 10.0.115, no Windows, no SOLIDWORKS, no Armory).
+
+| Check | Result |
+| --- | --- |
+| `dotnet build IdeaUnstuck.sln -c Release` (net48 reference assemblies, interop from nuget.org 32.1.0) | 0 errors, 0 warnings |
+| `tools/ArmoryCheck` (the Armory card's pure logic; the same cases are in SelfTest `--unit`) | 22 PASS, 0 FAIL |
+| Mutation: the "unsaved" rule switched off in `Armory.cs`, then restored byte for byte (md5 equal) | 2 cases went red, then green again |
+| `tools/SearchCheck` (unchanged search port) | 881 queries, 0 differences, 22 of 22 pins |
+| InteropCheck compare against v0.2.0-pilot's DLLs | AddIn 18 shared types equal, 11 interfaces, 0 slot conflicts; Core 26 of 26 equal, 23 interfaces, 0 slot conflicts (Core now also embeds `IModelDoc2.GetSaveFlag` and `IsOpenedReadOnly`) |
+
+NOT RUN here (need Windows): SelfTest `--unit` including the new pane case, PaneHarness pictures and checks for the five Armory states, and the flash-drive cycle. CI runs them on the next push to main or a pull request; this branch alone does not trigger the workflow. NOT RUN anywhere: the card with a real Armory, inside SOLIDWORKS 2025 or 2026, on a lab PC (TEST_PLAN.md, IDEA Armory card, steps 1 to 14).
+
 ## v0.3.0 (ledger 0348, 2026-09-29)
 
 **Nothing in v0.3 has run inside SOLIDWORKS.** It was built in a Linux container and on GitHub `windows-latest` runners (Windows 11 build 26100), and neither has SOLIDWORKS or Windows 10. Loading in SOLIDWORKS 2025 and 2026, the task pane icon, the Add-Ins list icon, Esc returning focus to the graphics area, New part, and the rescue actions are all Mr. Pina's check in [docs/CHECK-v0.3.md](docs/CHECK-v0.3.md). Evidence below is from CI run 36523247898 (commit 8a06121), copied to `verification/v0.3-ci/` and `verification/v0.3-pane/`.
