@@ -11,6 +11,10 @@ namespace IdeaUnstuck.Core
         public int DocumentType { get; set; }
         public string FileName { get; set; } = "";
         public string Path { get; set; } = "";
+        /// <summary>Unsaved changes (IModelDoc2.GetSaveFlag). Read for every document type; the IDEA Armory card uses it.</summary>
+        public bool Dirty { get; set; }
+        /// <summary>SOLIDWORKS opened it read-only (IModelDoc2.IsOpenedReadOnly). Read for every document type.</summary>
+        public bool OpenedReadOnly { get; set; }
         public string Version { get; set; } = "";
         public int UnitSystem { get; set; } = -1;
         public int LengthUnit { get; set; } = -1;

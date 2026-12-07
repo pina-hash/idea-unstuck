@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the add-in's real Armory card logic (IdeaUnstuck.Core/Armory.cs) for .NET 8 so it
+       is tested on Linux or Windows without SOLIDWORKS or .NET Framework. The same cases also run
+       inside IdeaUnstuck.SelfTest with the unit switch. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><RollForward>Major</RollForward><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\IdeaUnstuck.Core\Armory.cs" />
+  </ItemGroup>
+</Project>

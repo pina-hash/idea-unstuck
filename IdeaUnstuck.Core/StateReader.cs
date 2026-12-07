@@ -29,6 +29,9 @@ namespace IdeaUnstuck.Core
             s.FileName = Read("IModelDoc2.GetTitle", () => doc.GetTitle(), "Unnamed part");
             s.Path = Read("IModelDoc2.GetPathName", () => doc.GetPathName(), "");
             s.DocumentKey = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(doc).ToString(CultureInfo.InvariantCulture);
+            // Two reads only, for the IDEA Armory card (Armory.cs): they change nothing.
+            s.Dirty = Read("IModelDoc2.GetSaveFlag", () => doc.GetSaveFlag());
+            s.OpenedReadOnly = Read("IModelDoc2.IsOpenedReadOnly", () => doc.IsOpenedReadOnly());
             if (s.DocumentType != 1) return s;
             int command = 0; string commandTitle = ""; bool commandActive = false;
             Read("ISldWorks.GetRunningCommandInfo", () => { app.GetRunningCommandInfo(out command, out commandTitle, out commandActive); return true; });

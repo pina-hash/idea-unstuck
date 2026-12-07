@@ -41,6 +41,11 @@ jobs:
           & $exe --unit 2>&1 | Tee-Object selftest-unit.txt
           if ($LASTEXITCODE -ne 0) { Write-Error "SelfTest --unit exit $LASTEXITCODE"; exit 1 }
 
+      - name: IDEA Armory card logic (the same cases run in SelfTest --unit)
+        run: |
+          dotnet run --project tools/ArmoryCheck -c Release 2>&1 | Tee-Object armory-check.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Search port matches the SolidWorks Day post
         run: |
           node tools/search-oracle/oracle.js | Tee-Object search-oracle.txt
@@ -131,7 +136,7 @@ jobs:
         if: always()
         run: |
           New-Item -ItemType Directory evidence -Force | Out-Null
-          Copy-Item build.log, selftest-unit.txt, search-oracle.txt, search-check.txt, interop-check.txt, package.txt, install-cycle.txt evidence -ErrorAction SilentlyContinue
+          Copy-Item build.log, selftest-unit.txt, armory-check.txt, search-oracle.txt, search-check.txt, interop-check.txt, package.txt, install-cycle.txt evidence -ErrorAction SilentlyContinue
           Copy-Item dist\*.sha256 evidence -ErrorAction SilentlyContinue
 
       - uses: actions/upload-artifact@v4
