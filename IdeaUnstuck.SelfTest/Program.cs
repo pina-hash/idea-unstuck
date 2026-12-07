@@ -463,7 +463,7 @@ namespace IdeaUnstuck.SelfTest
             Case("document switch resets stuck detector", () => { var t = new DiagnosisTracker(Log); var s = new StateSnapshot { DocumentType = 1, DocumentKey = "one", LengthUnit = 0 }; var now = DateTime.UtcNow; t.Update(s,new Rules().Evaluate(s),now); s.DocumentKey="two"; var ds=new Rules().Evaluate(s); t.Update(s,ds,now.AddMinutes(4)); Require(ds.All(d=>d.Id!="stuck"),"Stuck leaked between parts."); });
             Case("first-part path follows observed steps and survives Save As", () => {
                 var p=new GuidedPaths(Log); var s=new StateSnapshot {DocumentType=1,DocumentKey="stable",FileName="Part1",BodyCount=0,UnitSystem=3,LengthUnit=3}; p.Update(s);
-                s.InSketch=true; s.Sketch=new SketchState {Name="Sketch1",Support="Front Plane",ClosedContours=1}; p.Update(s);
+                s.InSketch=true; s.Sketch=new SketchState {Name="Sketch1",Support="Front Plane",SupportKind="plane",ClosedContours=1}; p.Update(s);
                 s.Sketch.DimensionCount=1;p.Update(s);s.LastSketch=s.Sketch;s.Sketch=null;s.InSketch=false;p.Update(s);
                 s.BodyCount=1;s.Features.Add(new FeatureState{Name="Boss-Extrude1",Kind="Extrusion",MidPlane=true});p.Update(s);
                 s.Path="C:\\Class\\SMITH.SLDPRT";s.FileName="SMITH.SLDPRT";p.Update(s);
